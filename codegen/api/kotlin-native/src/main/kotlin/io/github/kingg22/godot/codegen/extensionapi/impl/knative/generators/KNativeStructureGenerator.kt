@@ -253,7 +253,7 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
             "int64_t" -> 8 to 8
             "uint64_t" -> 8 to 8
             "double" -> 8 to 8
-            "real_t" -> 8 to 8
+            "real_t" -> if (context.isDoublePrecision) 8 to 8 else 4 to 4
             "ObjectID" -> 8 to 8
             else -> null
         }
@@ -264,21 +264,13 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
 
             primitiveLayout(clean)?.let { return it }
 
-            if (clean.startsWith("enum::") || clean.startsWith("bitfield::")) {
-                return 8 to 8
-            }
+            // A C++ enum in these structures is an `int`; a `BitField<T>` holds an `int64_t`.
+            if (clean.startsWith("enum::")) return 4 to 4
+            if (clean.startsWith("bitfield::")) return 8 to 8
 
             // Builtins: exact name in extension_api.json (e.g. "Vector2", "RID", "StringName")
-            context.model.builtins.firstOrNull { it.name == clean }?.layout?.let { layout ->
-                val size = layout.size
-                val align = when {
-                    size <= 1 -> 1
-                    size <= 2 -> 2
-                    size <= 4 -> 4
-                    else -> 8
-                }
-                return size to align
-            }
+            // Alignment comes from the members, not from the size: a `Vector3` is 12 bytes aligned to 4.
+            context.model.builtins.firstOrNull { it.name == clean }?.layout?.let { return it.size to it.align }
 
             // Nested native structures (value fields).
             context.model.nativeStructures.firstOrNull { it.name == clean }?.let { nested ->
