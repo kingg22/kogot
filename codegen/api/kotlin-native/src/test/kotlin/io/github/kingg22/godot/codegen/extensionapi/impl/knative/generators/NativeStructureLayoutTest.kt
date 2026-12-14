@@ -2,6 +2,7 @@
 
 package io.github.kingg22.godot.codegen.extensionapi.impl.knative.generators
 
+import com.squareup.kotlinpoet.TypeSpec
 import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.KotlinNativeTypeResolver
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.ImplementationPackageRegistry
@@ -43,7 +44,7 @@ class NativeStructureLayoutTest {
 
     private class Layout(val size: Int, val align: Int, vararg val offsets: Int)
 
-    private val generated: Map<String, String> by lazy {
+    private val generated: Map<String, TypeSpec> by lazy {
         val root = File("../../../godot-version/v4_7_2")
         val api = root.resolve("extension_api.json").inputStream().use { json.decodeFromStream<ExtensionApi>(it) }
         val gdInterface = root.resolve("gdextension_interface.json").inputStream()
@@ -60,7 +61,7 @@ class NativeStructureLayoutTest {
         context(context, gdInterface as GDExtensionInterface?) {
             context.model.nativeStructures
                 .filter { it.name in expected }
-                .associate { it.name to generator.generateSpec(it).toString() }
+                .associate { it.name to checkNotNull(generator.generateSpec(it)) }
         }
     }
 
@@ -69,7 +70,7 @@ class NativeStructureLayoutTest {
         assertEquals(expected.keys, generated.keys)
 
         val wrong = expected.mapNotNull { (name, layout) ->
-            val code = generated.getValue(name)
+            val code = generated.getValue(name).toString()
 
             // KotlinPoet writes big numbers with `_` separators.
             fun numbers(regex: String) = Regex(regex).findAll(code).map { it.groupValues[1].replace("_", "").toInt() }
@@ -83,8 +84,29 @@ class NativeStructureLayoutTest {
     }
 
     @Test
+    fun `every getter and setter reads and writes at the offset of its field`() {
+        val storageOffset = Regex("""storage,\s*([\d_]+)""")
+
+        val wrong = expected.flatMap { (name, layout) ->
+            val fields = generated.getValue(name).propertySpecs.filter { it.name != "storage" }
+            assertEquals(layout.offsets.size, fields.size, name)
+
+            fields.zip(layout.offsets.asList()).flatMap { (field, offset) ->
+                listOf("get" to field.getter, "set" to field.setter).mapNotNull { (kind, accessor) ->
+                    val used = storageOffset.findAll(accessor.toString())
+                        .map { it.groupValues[1].replace("_", "").toInt() }
+                        .toList()
+                    "$name.${field.name} $kind: uses $used, expected $offset".takeIf { used != listOf(offset) }
+                }
+            }
+        }
+
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test
     fun `an enum field is read and written as a C int`() {
-        val code = generated.getValue("CaretInfo")
+        val code = generated.getValue("CaretInfo").toString()
 
         assertTrue(code.contains("getInt(storage, 32)"), code)
         assertTrue(code.contains("setInt(storage, 36, value.value.toInt())"), code)
