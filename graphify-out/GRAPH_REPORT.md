@@ -1,16 +1,16 @@
-# Graph Report - issue-114-implementation-0671a0  (2026-11-09)
+# Graph Report - kogot  (2026-12-13)
 
 ## Corpus Check
-- 468 files · ~12,855,177 words
+- 554 files · ~12,917,792 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3487 nodes · 4582 edges · 525 communities (270 shown, 255 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 193 edges (avg confidence: 0.8)
+- 5993 nodes · 7721 edges · 1379 communities (328 shown, 1051 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 490 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `cf70f955`
+- Built from commit: `c4ef10ae`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -273,6 +273,7 @@
 - generation/kotlin/Constants.kt
 - analysis/build.gradle.kts
 - RegisterSignal.kt
+- builtin/VariantValue.kt
 - source/build.gradle.kts
 - kogot-documentation
 - code:bash (./gradlew clean assemble)
@@ -458,51 +459,899 @@
 - extractors.kt
 - typedContracts.kt
 - GodotClass.kt
+- NativeLeakTest
+- GetValueTest
+- instantiate
+- WrapperResolverTest
+- Fuga de referencia de `RefCounted`: resuelta para el caso común
+- GodotList
+- Resource
+- GodotMap
+- GodotObject
+- GodotCoroutinesTest
+- Hooks
+- InheritanceMatrix.kt
+- PrepareGodotTestHostTask
+- Button
+- TypeOverloadGeneratorTest
+- EngineOriginatedSignalsTest
+- KogotPluginWireDependenciesTest
+- assertKnownBug
+- .check
+- matrix.c
+- RefCounted
+- classCreationInfo6
+- .create
+- allocPtrArrayImpl
+- TypeInfo
+- runKogotProcessor
+- KotlinNativeTypeResolverTest
+- Callable
+- RegisterGodotExtensionTask
+- BridgeLifecycleTest.java
+- RecordingHooks
+- PendingReleases
+- GodotVersion
+- Corrutinas: dispatcher del hilo principal de Godot y adaptadores `suspend`
+- ClassInfo.kt
+- NativeGlobalConstantGeneratorTest
+- MethodArg
+- PackedStringArray
+- Diseño: built-ins de datos planos como valores de Kotlin
+- KogotTestPlugin
+- DowncastTest.kt
+- .shutdownResetsLifecycleState
+- Vector3
+- Godot native test harness
+- KogotExtensionTest
+- SignalDelegate
+- StringLeakTest
+- RefCountedOwnershipTest
+- EnumConstantResolver
+- Matriz de herencia: qué clases del motor puede heredar una clase `@Godot`
+- GodotEnum.kt
+- loadExtensionApi
+- Interoperabilidad Kotlin ↔ GDScript y clases `*Extension` del motor
+- Issue #119 — Fase 0: colecciones tipadas anidadas en Godot 4.7.2
+- generate_inheritance_matrix.py
+- MainThreadTest
+- RegistrationOrderTest.kt
+- RegistrationOrderTest
+- NativeStructureLayoutTest
+- GenerateTestHarnessTask
+- GodotExecutableLocator
+- VirtualReturnProbeMesh
+- codecParameter
+- MustBeVariantTypeRefChecker
+- collectionTypeParameters.kt
+- drive.py
+- MainThread
+- MatrixAcceptDialog
+- MatrixAimModifier3D
+- MatrixAnimatableBody2D
+- MatrixAnimatableBody3D
+- MatrixAnimatedSprite2D
+- MatrixAnimatedSprite3D
+- MatrixAnimatedTexture
+- MatrixAnimation
+- MatrixAnimationLibrary
+- MatrixAnimationNode
+- MatrixAnimationNodeAdd2
+- MatrixAnimationNodeAdd3
+- MatrixAnimationNodeAnimation
+- MatrixAnimationNodeBlend2
+- MatrixAnimationNodeBlend3
+- MatrixAnimationNodeBlendSpace1D
+- MatrixAnimationNodeBlendSpace2D
+- MatrixAnimationNodeBlendTree
+- MatrixAnimationNodeExtension
+- MatrixAnimationNodeOneShot
+- MatrixAnimationNodeOutput
+- MatrixAnimationNodeStateMachine
+- MatrixAnimationNodeStateMachinePlayback
+- MatrixAnimationNodeStateMachineTransition
+- MatrixAnimationNodeSub2
+- MatrixAnimationNodeSync
+- MatrixAnimationNodeTimeScale
+- MatrixAnimationNodeTimeSeek
+- MatrixAnimationNodeTransition
+- MatrixAnimationRootNode
+- MatrixAnimationTree
+- MatrixArea3D
+- MatrixAreaLight3D
+- MatrixArrayMesh
+- MatrixArrayOccluder3D
+- MatrixAspectRatioContainer
+- MatrixAStar2D
+- MatrixAStar3D
+- MatrixAStarGrid2D
+- MatrixAtlasTexture
+- MatrixAudioBusLayout
+- MatrixAudioEffect
+- MatrixAudioEffectAmplify
+- MatrixAudioEffectBandLimitFilter
+- MatrixAudioEffectBandPassFilter
+- MatrixAudioEffectCapture
+- MatrixAudioEffectChorus
+- MatrixAudioEffectCompressor
+- MatrixAudioEffectDelay
+- MatrixAudioEffectDistortion
+- MatrixAudioEffectEQ
+- MatrixAudioEffectEQ10
+- MatrixAudioEffectEQ21
+- MatrixAudioEffectEQ6
+- MatrixAudioEffectFilter
+- MatrixAudioEffectHardLimiter
+- MatrixAudioEffectHighPassFilter
+- MatrixAudioEffectInstance
+- MatrixAudioEffectLimiter
+- MatrixAudioEffectLowPassFilter
+- MatrixAudioEffectLowShelfFilter
+- MatrixAudioEffectNotchFilter
+- MatrixAudioEffectPanner
+- MatrixAudioEffectPhaser
+- MatrixAudioEffectPitchShift
+- MatrixAudioEffectRecord
+- MatrixAudioEffectReverb
+- MatrixAudioEffectStereoEnhance
+- MatrixAudioListener2D
+- MatrixAudioListener3D
+- MatrixAudioSample
+- MatrixAudioSamplePlayback
+- MatrixAudioStream
+- MatrixAudioStreamGenerator
+- MatrixAudioStreamInteractive
+- MatrixAudioStreamMicrophone
+- MatrixAudioStreamMP3
+- MatrixAudioStreamOggVorbis
+- MatrixAudioStreamPlayback
+- MatrixAudioStreamPlaybackOggVorbis
+- MatrixAudioStreamPlaybackResampled
+- MatrixAudioStreamPlayer
+- MatrixAudioStreamPlayer2D
+- MatrixAudioStreamPlayer3D
+- MatrixAudioStreamPlaylist
+- MatrixAudioStreamPolyphonic
+- MatrixAudioStreamRandomizer
+- MatrixAudioStreamSynchronized
+- MatrixAudioStreamWAV
+- MatrixBackBufferCopy
+- MatrixBaseButton
+- MatrixBitMap
+- MatrixBlitMaterial
+- MatrixBone2D
+- MatrixBoneAttachment3D
+- MatrixBoneConstraint3D
+- MatrixBoneMap
+- MatrixBoneTwistDisperser3D
+- MatrixBoxContainer
+- MatrixBoxMesh
+- MatrixBoxOccluder3D
+- MatrixBoxShape3D
+- MatrixButtonGroup
+- MatrixCamera2D
+- MatrixCamera3D
+- MatrixCameraAttributesPhysical
+- MatrixCameraAttributesPractical
+- MatrixCameraFeed
+- MatrixCameraTexture
+- MatrixCanvasGroup
+- MatrixCanvasItemMaterial
+- MatrixCanvasLayer
+- MatrixCanvasModulate
+- MatrixCanvasTexture
+- MatrixCapsuleMesh
+- MatrixCapsuleShape2D
+- MatrixCapsuleShape3D
+- MatrixCCDIK3D
+- MatrixCenterContainer
+- MatrixCharacterBody2D
+- MatrixCharacterBody3D
+- MatrixCharFXTransform
+- MatrixCheckBox
+- MatrixCheckButton
+- MatrixCircleShape2D
+- MatrixCodeEdit
+- NativeEngineSignalGenerator.kt
+- MatrixCodeHighlighter
+- MatrixCollisionPolygon2D
+- MatrixCollisionPolygon3D
+- MatrixCollisionShape2D
+- MatrixCollisionShape3D
+- MatrixColorPalette
+- MatrixColorPickerButton
+- MatrixColorRect
+- api/GodotClass.kt
+- MatrixCompositor
+- MatrixCompositorEffect
+- MatrixCompressedCubemap
+- MatrixCompressedCubemapArray
+- MatrixCompressedTexture2D
+- MatrixCompressedTexture2DArray
+- MatrixCompressedTexture3D
+- MatrixConcavePolygonShape2D
+- MatrixConcavePolygonShape3D
+- MatrixConeTwistJoint3D
+- MatrixConfigFile
+- MatrixConfirmationDialog
+- MatrixContainer
+- MatrixConvertTransformModifier3D
+- MatrixConvexPolygonShape2D
+- MatrixConvexPolygonShape3D
+- MatrixCopyTransformModifier3D
+- MatrixCPUParticles2D
+- MatrixCPUParticles3D
+- MatrixCrypto
+- MatrixCryptoKey
+- MatrixCSGBox3D
+- MatrixCSGCombiner3D
+- MatrixCSGCylinder3D
+- MatrixCSGMesh3D
+- MatrixCSGPolygon3D
+- MatrixCSGSphere3D
+- MatrixCSGTorus3D
+- MatrixCubemap
+- MatrixCubemapArray
+- MatrixCurve
+- MatrixCurve2D
+- MatrixCurve3D
+- MatrixCurveTexture
+- MatrixCurveXYZTexture
+- MatrixCylinderMesh
+- MatrixCylinderShape3D
+- MatrixDampedSpringJoint2D
+- MatrixDecal
+- MatrixDirectionalLight2D
+- MatrixDirectionalLight3D
+- MatrixDPITexture
+- MatrixDrawableTexture2D
+- MatrixDTLSServer
+- MatrixEditorPlugin
+- MatrixEncodedObjectAsID
+- MatrixENetConnection
+- MatrixENetMultiplayerPeer
+- MatrixEngineProfiler
+- MatrixEnvironment
+- MatrixExpression
+- MatrixExternalTexture
+- MatrixFABRIK3D
+- MatrixFastNoiseLite
+- MatrixFBXDocument
+- MatrixFBXState
+- MatrixFileDialog
+- MatrixFlowContainer
+- MatrixFogMaterial
+- MatrixFogVolume
+- MatrixFoldableContainer
+- MatrixFoldableGroup
+- MatrixFontFile
+- MatrixFontVariation
+- MatrixFramebufferCacheRD
+- MatrixGDExtension
+- GDScript
+- MatrixGeneric6DOFJoint3D
+- MatrixGeometryInstance3D
+- MatrixGLTFAccessor
+- MatrixGLTFAnimation
+- MatrixGLTFBufferView
+- MatrixGLTFCamera
+- MatrixGLTFDocument
+- MatrixGLTFDocumentExtension
+- MatrixGLTFDocumentExtensionConvertImporterMesh
+- MatrixGLTFLight
+- MatrixGLTFMesh
+- MatrixGLTFNode
+- MatrixGLTFObjectModelProperty
+- MatrixGLTFPhysicsBody
+- MatrixGLTFPhysicsShape
+- MatrixGLTFSkeleton
+- MatrixGLTFSkin
+- MatrixGLTFSpecGloss
+- MatrixGLTFState
+- MatrixGLTFTexture
+- MatrixGLTFTextureSampler
+- MatrixRange
+- MatrixGPUParticles2D
+- MatrixGPUParticles3D
+- MatrixGPUParticlesAttractorBox3D
+- MatrixGPUParticlesAttractorSphere3D
+- MatrixGPUParticlesAttractorVectorField3D
+- MatrixGPUParticlesCollisionBox3D
+- MatrixGPUParticlesCollisionHeightField3D
+- MatrixGPUParticlesCollisionSDF3D
+- MatrixGPUParticlesCollisionSphere3D
+- MatrixGradient
+- MatrixGradientTexture1D
+- MatrixGradientTexture2D
+- MatrixGraphEdit
+- MatrixGraphElement
+- MatrixGraphFrame
+- MatrixGraphNode
+- MatrixGridContainer
+- MatrixGridMap
+- MatrixGrooveJoint2D
+- MatrixHashingContext
+- MatrixHBoxContainer
+- MatrixHeightMapShape3D
+- MatrixHFlowContainer
+- MatrixHingeJoint3D
+- MatrixHMACContext
+- MatrixHScrollBar
+- MatrixHSeparator
+- MatrixHSplitContainer
+- MatrixHTTPClient
+- MatrixHTTPRequest
+- MatrixImageTexture
+- MatrixImageTexture3D
+- MatrixImmediateMesh
+- MatrixImporterMesh
+- MatrixImporterMeshInstance3D
+- MatrixInputEventAction
+- MatrixInputEventJoypadButton
+- MatrixInputEventJoypadMotion
+- MatrixInputEventMagnifyGesture
+- MatrixInputEventMIDI
+- MatrixInputEventMouseButton
+- MatrixInputEventMouseMotion
+- MatrixInputEventPanGesture
+- MatrixInputEventScreenDrag
+- MatrixInputEventScreenTouch
+- MatrixInputEventShortcut
+- MatrixJacobianIK3D
+- MatrixJointLimitation3D
+- MatrixJointLimitationCone3D
+- MatrixJSONRPC
+- MatrixKinematicCollision2D
+- MatrixKinematicCollision3D
+- MatrixLabel
+- MatrixLabel3D
+- MatrixLabelSettings
+- MatrixLightmapGI
+- MatrixLightmapGIData
+- MatrixLightmapperRD
+- MatrixLightmapProbe
+- MatrixLightOccluder2D
+- MatrixLimitAngularVelocityModifier3D
+- MatrixLine2D
+- MatrixLinkButton
+- MatrixLookAtModifier3D
+- MatrixMainLoop
+- MatrixMarginContainer
+- MatrixMarker2D
+- MatrixMarker3D
+- MatrixMaterial
+- MatrixMenuBar
+- MatrixMenuButton
+- MatrixMeshConvexDecompositionSettings
+- MatrixMeshDataTool
+- MatrixMeshInstance2D
+- MatrixMeshInstance3D
+- MatrixMeshLibrary
+- MatrixMeshTexture
+- MatrixImage
+- MatrixImageFormatLoaderExtension
+- MatrixMesh
+- MatrixMultiplayerAPIExtension
+- MatrixNode
+- MatrixResourceFormatLoader
+- MatrixResourceFormatSaver
+- MatrixSceneTree
+- MatrixScriptExtension
+- MatrixScriptLanguageExtension
+- MatrixStreamPeerExtension
+- MatrixMissingNode
+- MatrixMissingResource
+- MatrixMobileVRInterface
+- MatrixModifierBoneTarget3D
+- MatrixMovieWriter
+- MatrixMultiMesh
+- MatrixMultiMeshInstance2D
+- MatrixMultiMeshInstance3D
+- MatrixMultiplayerPeerExtension
+- MatrixMultiplayerSpawner
+- MatrixMultiplayerSynchronizer
+- MatrixNavigationAgent3D
+- MatrixNavigationLink2D
+- MatrixNavigationLink3D
+- MatrixNavigationMesh
+- MatrixNavigationMeshSourceGeometryData2D
+- MatrixNavigationMeshSourceGeometryData3D
+- MatrixNavigationObstacle2D
+- MatrixNavigationObstacle3D
+- MatrixNavigationPathQueryParameters2D
+- MatrixNavigationPathQueryParameters3D
+- MatrixNavigationPathQueryResult2D
+- MatrixNavigationPathQueryResult3D
+- MatrixNavigationPolygon
+- MatrixNavigationRegion2D
+- MatrixNavigationRegion3D
+- MatrixNinePatchRect
+- MatrixNode3D
+- MatrixNoiseTexture2D
+- MatrixNoiseTexture3D
+- MatrixOccluderInstance3D
+- MatrixOccluderPolygon2D
+- MatrixOfflineMultiplayerPeer
+- MatrixOggPacketSequence
+- MatrixOggPacketSequencePlayback
+- MatrixOmniLight3D
+- MatrixOpenXRAction
+- MatrixOpenXRActionBindingModifier
+- MatrixOpenXRActionMap
+- MatrixOpenXRActionSet
+- MatrixOpenXRAnalogThresholdModifier
+- MatrixOpenXRAnchorTracker
+- MatrixOpenXRAndroidThreadSettingsExtension
+- MatrixOpenXRAPIExtension
+- MatrixOpenXRCompositionLayerCylinder
+- MatrixOpenXRCompositionLayerEquirect
+- MatrixOpenXRCompositionLayerQuad
+- MatrixOpenXRDpadBindingModifier
+- MatrixOpenXRExtensionWrapper
+- MatrixOpenXRExtensionWrapperExtension
+- MatrixOpenXRFrameSynthesisExtension
+- MatrixOpenXRFutureExtension
+- MatrixOpenXRHand
+- MatrixOpenXRHapticVibration
+- MatrixOpenXRInteractionProfile
+- MatrixOpenXRInteractionProfileMetadata
+- MatrixOpenXRInterface
+- MatrixOpenXRIPBinding
+- MatrixOpenXRIPBindingModifier
+- MatrixOpenXRMarkerTracker
+- MatrixOpenXRPlaneTracker
+- MatrixOpenXRRenderModel
+- MatrixOpenXRRenderModelExtension
+- MatrixOpenXRSpatialAnchorCapability
+- MatrixOpenXRSpatialCapabilityConfigurationAnchor
+- MatrixOpenXRSpatialCapabilityConfigurationAprilTag
+- MatrixOpenXRSpatialCapabilityConfigurationAruco
+- MatrixOpenXRSpatialCapabilityConfigurationBaseHeader
+- MatrixOpenXRSpatialCapabilityConfigurationMicroQrCode
+- MatrixOpenXRSpatialCapabilityConfigurationPlaneTracking
+- MatrixOpenXRSpatialCapabilityConfigurationQrCode
+- MatrixOpenXRSpatialComponentAnchorList
+- MatrixOpenXRSpatialComponentBounded2DList
+- MatrixOpenXRSpatialComponentBounded3DList
+- MatrixOpenXRSpatialComponentData
+- MatrixOpenXRSpatialComponentMarkerList
+- MatrixOpenXRSpatialComponentMesh2DList
+- MatrixOpenXRSpatialComponentMesh3DList
+- MatrixOpenXRSpatialComponentParentList
+- MatrixOpenXRSpatialComponentPersistenceList
+- MatrixOpenXRSpatialComponentPlaneAlignmentList
+- MatrixOpenXRSpatialComponentPlaneSemanticLabelList
+- MatrixOpenXRSpatialComponentPolygon2DList
+- MatrixOpenXRSpatialContextPersistenceConfig
+- MatrixOpenXRSpatialEntityExtension
+- MatrixOpenXRSpatialEntityTracker
+- MatrixOpenXRSpatialMarkerTrackingCapability
+- MatrixOpenXRSpatialPlaneTrackingCapability
+- MatrixOpenXRSpatialQueryResultData
+- MatrixOpenXRStructureBase
+- MatrixOpenXRVisibilityMask
+- MatrixOptimizedTranslation
+- MatrixOptionButton
+- MatrixORMMaterial3D
+- MatrixPackedDataContainer
+- MatrixPacketPeerDTLS
+- MatrixPacketPeerExtension
+- MatrixPacketPeerStream
+- MatrixPacketPeerUDP
+- MatrixPanel
+- MatrixPanelContainer
+- MatrixPanoramaSkyMaterial
+- MatrixParallaxBackground
+- MatrixParallaxLayer
+- MatrixParticleProcessMaterial
+- MatrixPath2D
+- MatrixPath3D
+- MatrixPathFollow2D
+- MatrixPathFollow3D
+- MatrixPCKPacker
+- MatrixPhysicalBone3D
+- MatrixPhysicalBoneSimulator3D
+- MatrixPhysicalSkyMaterial
+- MatrixPhysicsDirectBodyState2DExtension
+- MatrixPhysicsDirectBodyState3DExtension
+- MatrixPhysicsDirectSpaceState2DExtension
+- MatrixPhysicsDirectSpaceState3DExtension
+- MatrixPhysicsMaterial
+- MatrixPhysicsPointQueryParameters2D
+- MatrixPhysicsPointQueryParameters3D
+- MatrixPhysicsRayQueryParameters2D
+- MatrixPhysicsRayQueryParameters3D
+- MatrixPhysicsServer2DExtension
+- MatrixPhysicsServer3DExtension
+- MatrixPhysicsServer3DRenderingServerHandler
+- MatrixPhysicsShapeQueryParameters3D
+- MatrixPhysicsTestMotionParameters2D
+- MatrixPhysicsTestMotionParameters3D
+- MatrixPhysicsTestMotionResult2D
+- MatrixPhysicsTestMotionResult3D
+- MatrixPinJoint2D
+- MatrixPinJoint3D
+- MatrixPlaceholderCubemap
+- MatrixPlaceholderCubemapArray
+- MatrixPlaceholderMaterial
+- MatrixPlaceholderMesh
+- MatrixPlaceholderTexture2D
+- MatrixPlaceholderTexture2DArray
+- MatrixPlaceholderTexture3D
+- MatrixPlaneMesh
+- MatrixPointLight2D
+- MatrixPointMesh
+- MatrixPolygon2D
+- MatrixPolygonOccluder3D
+- MatrixPolygonPathFinder
+- MatrixPopup
+- MatrixPopupMenu
+- MatrixPopupPanel
+- MatrixPortableCompressedTexture2D
+- MatrixPrimitiveMesh
+- MatrixPrismMesh
+- MatrixProceduralSkyMaterial
+- MatrixProgressBar
+- MatrixQuadMesh
+- MatrixQuadOccluder3D
+- MatrixRandomNumberGenerator
+- MatrixRayCast2D
+- MatrixRayCast3D
+- MatrixRDAccelerationStructureGeometry
+- MatrixRDAccelerationStructureInstance
+- MatrixRDAttachmentFormat
+- MatrixRDFramebufferPass
+- MatrixRDHitGroup
+- MatrixRDPipelineColorBlendState
+- MatrixRDPipelineColorBlendStateAttachment
+- MatrixRDPipelineDepthStencilState
+- MatrixRDPipelineMultisampleState
+- MatrixRDPipelineRasterizationState
+- MatrixRDPipelineShader
+- MatrixRDPipelineSpecializationConstant
+- MatrixRDSamplerState
+- MatrixRDShaderFile
+- MatrixRDShaderSource
+- MatrixRDShaderSPIRV
+- MatrixRDTextureFormat
+- MatrixRDTextureView
+- MatrixRDUniform
+- MatrixRDVertexAttribute
+- MatrixRectangleShape2D
+- MatrixReferenceRect
+- MatrixReflectionProbe
+- MatrixRegEx
+- MatrixRegExMatch
+- MatrixRemoteTransform2D
+- MatrixRemoteTransform3D
+- MatrixRenderDataExtension
+- MatrixRenderDataRD
+- MatrixRenderSceneBuffersConfiguration
+- MatrixRenderSceneBuffersExtension
+- MatrixRenderSceneBuffersRD
+- MatrixRenderSceneDataExtension
+- MatrixRenderSceneDataRD
+- MatrixResourcePreloader
+- MatrixRetargetModifier3D
+- MatrixRibbonTrailMesh
+- MatrixRichTextEffect
+- MatrixRichTextLabel
+- MatrixRigidBody2D
+- MatrixRigidBody3D
+- MatrixRootMotionView
+- MatrixSceneMultiplayer
+- MatrixSceneReplicationConfig
+- MatrixScriptBacktrace
+- MatrixScrollContainer
+- MatrixSegmentShape2D
+- MatrixSemaphore
+- MatrixSeparationRayShape2D
+- MatrixSeparationRayShape3D
+- MatrixShader
+- MatrixShaderGlobalsOverride
+- MatrixShaderInclude
+- MatrixShaderIncludeDB
+- MatrixShaderMaterial
+- MatrixShapeCast2D
+- MatrixShapeCast3D
+- MatrixShortcut
+- MatrixSkeleton2D
+- MatrixSkeleton3D
+- MatrixSkeletonIK3D
+- MatrixSkeletonModification2D
+- MatrixSkeletonModification2DCCDIK
+- MatrixSkeletonModification2DFABRIK
+- MatrixSkeletonModification2DJiggle
+- MatrixSkeletonModification2DLookAt
+- MatrixSkeletonModification2DPhysicalBones
+- MatrixSkeletonModification2DStackHolder
+- MatrixSkeletonModification2DTwoBoneIK
+- MatrixSkeletonModificationStack2D
+- MatrixSkeletonModifier3D
+- MatrixSkeletonProfile
+- MatrixSkeletonProfileHumanoid
+- MatrixSkin
+- MatrixSky
+- MatrixSliderJoint3D
+- MatrixSoftBody3D
+- MatrixSphereMesh
+- MatrixSphereOccluder3D
+- MatrixSphereShape3D
+- MatrixSpinBox
+- MatrixSplineIK3D
+- MatrixSplitContainer
+- MatrixSpotLight3D
+- MatrixSpringArm3D
+- MatrixSpringBoneCollision3D
+- MatrixSpringBoneCollisionCapsule3D
+- MatrixSpringBoneCollisionPlane3D
+- MatrixSpringBoneCollisionSphere3D
+- MatrixSpringBoneSimulator3D
+- MatrixSprite3D
+- MatrixSpriteFrames
+- MatrixStandardMaterial3D
+- MatrixStaticBody2D
+- MatrixStaticBody3D
+- MatrixStatusIndicator
+- MatrixStreamPeerBuffer
+- MatrixStreamPeerGZIP
+- MatrixStreamPeerTCP
+- MatrixStreamPeerTLS
+- MatrixStreamPeerUDS
+- MatrixStyleBox
+- MatrixStyleBoxFlat
+- MatrixStyleBoxLine
+- MatrixStyleBoxTexture
+- MatrixSubViewport
+- MatrixSubViewportContainer
+- MatrixSurfaceTool
+- MatrixSyntaxHighlighter
+- MatrixSystemFont
+- MatrixTabBar
+- MatrixTabContainer
+- MatrixTCPServer
+- MatrixTextLine
+- MatrixTextMesh
+- MatrixTextParagraph
+- MatrixTextServerAdvanced
+- MatrixTextServerDummy
+- MatrixTextServerExtension
+- MatrixTexture
+- MatrixTexture2D
+- MatrixTexture2DArray
+- MatrixTexture2DArrayRD
+- MatrixTexture2DRD
+- MatrixTexture3D
+- MatrixTexture3DRD
+- MatrixTextureButton
+- MatrixTextureCubemapArrayRD
+- MatrixTextureCubemapRD
+- MatrixTextureLayered
+- MatrixTextureProgressBar
+- MatrixTextureRect
+- MatrixTheme
+- MatrixThread
+- MatrixTileData
+- MatrixTileMap
+- MatrixTileMapLayer
+- MatrixTileMapPattern
+- MatrixTileSet
+- MatrixTileSetAtlasSource
+- MatrixTileSetScenesCollectionSource
+- MatrixTimer
+- MatrixTorusMesh
+- MatrixTouchScreenButton
+- MatrixTranslation
+- MatrixTranslationDomain
+- MatrixTree
+- MatrixTriangleMesh
+- MatrixTubeTrailMesh
+- MatrixTwoBoneIK3D
+- MatrixUDPServer
+- MatrixUDSServer
+- MatrixUndoRedo
+- MatrixUniformSetCacheRD
+- MatrixUPNP
+- MatrixUPNPDevice
+- MatrixVBoxContainer
+- MatrixVehicleBody3D
+- MatrixVehicleWheel3D
+- MatrixVFlowContainer
+- MatrixVideoStream
+- MatrixVideoStreamPlayback
+- MatrixVideoStreamPlayer
+- MatrixVideoStreamTheora
+- MatrixViewportTexture
+- MatrixVirtualJoystick
+- MatrixVisibleOnScreenEnabler2D
+- MatrixVisibleOnScreenEnabler3D
+- MatrixVisibleOnScreenNotifier2D
+- MatrixVisibleOnScreenNotifier3D
+- MatrixVisualInstance3D
+- MatrixVisualShader
+- MatrixVisualShaderNodeBillboard
+- MatrixVisualShaderNodeBooleanConstant
+- MatrixVisualShaderNodeBooleanParameter
+- MatrixVisualShaderNodeClamp
+- MatrixVisualShaderNodeColorConstant
+- MatrixVisualShaderNodeColorFunc
+- MatrixVisualShaderNodeColorOp
+- MatrixVisualShaderNodeColorParameter
+- MatrixVisualShaderNodeComment
+- MatrixVisualShaderNodeCompare
+- MatrixVisualShaderNodeCubemap
+- MatrixVisualShaderNodeCubemapParameter
+- MatrixVisualShaderNodeCurveTexture
+- MatrixVisualShaderNodeCurveXYZTexture
+- MatrixVisualShaderNodeCustom
+- MatrixVisualShaderNodeDerivativeFunc
+- MatrixVisualShaderNodeDeterminant
+- MatrixVisualShaderNodeDistanceFade
+- MatrixVisualShaderNodeDotProduct
+- MatrixVisualShaderNodeExpression
+- MatrixVisualShaderNodeFloatConstant
+- MatrixVisualShaderNodeFloatFunc
+- MatrixVisualShaderNodeFloatOp
+- MatrixVisualShaderNodeFloatParameter
+- MatrixVisualShaderNodeFrame
+- MatrixVisualShaderNodeFresnel
+- MatrixVisualShaderNodeGlobalExpression
+- MatrixVisualShaderNodeIf
+- MatrixVisualShaderNodeInput
+- MatrixVisualShaderNodeIntConstant
+- MatrixVisualShaderNodeIntFunc
+- MatrixVisualShaderNodeIntOp
+- MatrixVisualShaderNodeIntParameter
+- MatrixVisualShaderNodeIs
+- MatrixVisualShaderNodeLinearSceneDepth
+- MatrixVisualShaderNodeMix
+- MatrixVisualShaderNodeMultiplyAdd
+- MatrixVisualShaderNodeOuterProduct
+- MatrixVisualShaderNodeParameterRef
+- MatrixVisualShaderNodeParticleAccelerator
+- MatrixVisualShaderNodeParticleBoxEmitter
+- MatrixVisualShaderNodeParticleConeVelocity
+- MatrixVisualShaderNodeParticleEmit
+- MatrixVisualShaderNodeParticleMeshEmitter
+- MatrixVisualShaderNodeParticleMultiplyByAxisAngle
+- MatrixVisualShaderNodeParticleOutput
+- MatrixVisualShaderNodeParticleRandomness
+- MatrixVisualShaderNodeParticleRingEmitter
+- MatrixVisualShaderNodeParticleSphereEmitter
+- MatrixVisualShaderNodeProximityFade
+- MatrixVisualShaderNodeRandomRange
+- MatrixVisualShaderNodeRemap
+- MatrixVisualShaderNodeReroute
+- MatrixVisualShaderNodeRotationByAxis
+- MatrixVisualShaderNodeScreenNormalWorldSpace
+- MatrixVisualShaderNodeScreenUVToSDF
+- MatrixVisualShaderNodeSDFRaymarch
+- MatrixVisualShaderNodeSDFToScreenUV
+- MatrixVisualShaderNodeSmoothStep
+- MatrixVisualShaderNodeStep
+- MatrixVisualShaderNodeSwitch
+- MatrixVisualShaderNodeTexture
+- MatrixVisualShaderNodeTexture2DArray
+- MatrixVisualShaderNodeTexture2DArrayParameter
+- MatrixVisualShaderNodeTexture2DParameter
+- MatrixVisualShaderNodeTexture3D
+- MatrixVisualShaderNodeTexture3DParameter
+- MatrixVisualShaderNodeTextureParameterTriplanar
+- MatrixVisualShaderNodeTextureSDF
+- MatrixVisualShaderNodeTextureSDFNormal
+- MatrixVisualShaderNodeTransformCompose
+- MatrixVisualShaderNodeTransformConstant
+- MatrixVisualShaderNodeTransformDecompose
+- MatrixVisualShaderNodeTransformFunc
+- MatrixVisualShaderNodeTransformOp
+- MatrixVisualShaderNodeTransformParameter
+- MatrixVisualShaderNodeTransformVecMult
+- MatrixVisualShaderNodeUIntConstant
+- MatrixVisualShaderNodeUIntFunc
+- MatrixVisualShaderNodeUIntOp
+- MatrixVisualShaderNodeUIntParameter
+- MatrixVisualShaderNodeUVFunc
+- MatrixVisualShaderNodeUVPolarCoord
+- MatrixVisualShaderNodeVaryingGetter
+- MatrixVisualShaderNodeVaryingSetter
+- MatrixVisualShaderNodeVec2Constant
+- MatrixVisualShaderNodeVec2Parameter
+- MatrixVisualShaderNodeVec3Constant
+- MatrixVisualShaderNodeVec3Parameter
+- MatrixVisualShaderNodeVec4Constant
+- MatrixVisualShaderNodeVec4Parameter
+- MatrixVisualShaderNodeVectorCompose
+- MatrixVisualShaderNodeVectorDecompose
+- MatrixVisualShaderNodeVectorDistance
+- MatrixVisualShaderNodeVectorFunc
+- MatrixVisualShaderNodeVectorLen
+- MatrixVisualShaderNodeVectorOp
+- MatrixVisualShaderNodeVectorRefract
+- MatrixVisualShaderNodeWorldPositionFromDepth
+- MatrixVoxelGI
+- MatrixVoxelGIData
+- MatrixVScrollBar
+- MatrixVSeparator
+- MatrixVSlider
+- MatrixVSplitContainer
+- MatrixWeakRef
+- MatrixWebRTCDataChannelExtension
+- MatrixWebRTCMultiplayerPeer
+- MatrixWebRTCPeerConnection
+- MatrixWebRTCPeerConnectionExtension
+- MatrixWebSocketMultiplayerPeer
+- MatrixWebSocketPeer
+- MatrixWindow
+- MatrixWorld2D
+- MatrixWorld3D
+- MatrixWorldBoundaryShape2D
+- MatrixWorldBoundaryShape3D
+- MatrixWorldEnvironment
+- MatrixX509Certificate
+- MatrixXMLParser
+- MatrixXRAnchor3D
+- MatrixXRBodyModifier3D
+- MatrixXRBodyTracker
+- MatrixXRCamera3D
+- MatrixXRController3D
+- MatrixXRControllerTracker
+- MatrixXRFaceModifier3D
+- MatrixXRFaceTracker
+- MatrixXRHandModifier3D
+- MatrixXRHandTracker
+- MatrixXRInterfaceExtension
+- MatrixXRNode3D
+- MatrixXROrigin3D
+- MatrixXRPose
+- MatrixXRPositionalTracker
+- MatrixXRVRS
+- MatrixZIPPacker
+- MatrixZIPReader
 
 ## God Nodes (most connected - your core abstractions)
-1. `KotlinScriptLanguage` - 65 edges
-2. `KotlinScript` - 41 edges
-3. `Builtin` - 39 edges
-4. `valueArguments()` - 36 edges
-5. `Variant` - 34 edges
-6. `GodotString` - 32 edges
-7. `at()` - 29 edges
-8. `Property Export Annotations` - 28 edges
-9. `StringName` - 25 edges
-10. `_copyright` - 23 edges
+1. `Variant` - 72 edges
+2. `KotlinScriptLanguage` - 64 edges
+3. `CollectionsTest` - 49 edges
+4. `InteropTest` - 49 edges
+5. `GetValueTest` - 45 edges
+6. `KotlinScript` - 41 edges
+7. `Builtin` - 39 edges
+8. `valueArguments()` - 36 edges
+9. `GodotString` - 34 edges
+10. `GodotObject` - 34 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `applyGodotType()` --calls--> `Variant`  [INFERRED]
+  kotlin-native/api/generated/src/nativeMain/kotlin/io/github/kingg22/godot/api/builtin/CollectionFactories.kt → compiler-plugin/testData/api/Builtins.kt
+- `toCollectionOrNull()` --calls--> `Variant`  [INFERRED]
+  kotlin-native/api/generated/src/nativeMain/kotlin/io/github/kingg22/godot/api/builtin/DynamicCodec.kt → compiler-plugin/testData/api/Builtins.kt
 - `typeString()` --references--> `Variant`  [EXTRACTED]
   kotlin-native/api/generated/src/nativeMain/kotlin/io/github/kingg22/godot/api/utils/Utils.kt → compiler-plugin/testData/api/Builtins.kt
 - `anyToVariantOrNull()` --calls--> `GodotString`  [INFERRED]
   kotlin-native/api/generated/src/nativeMain/kotlin/io/github/kingg22/godot/api/builtin/internal/ConvertToVariant.kt → compiler-plugin/testData/api/Builtins.kt
 - `initialize()` --calls--> `GodotString`  [INFERRED]
   kotlin-native/sample/src/nativeMain/kotlin/io/github/kingg22/godot/sample/Main.kt → compiler-plugin/testData/api/Builtins.kt
-- `mustBeVariantSamples()` --calls--> `Vector2`  [INFERRED]
-  mi-juego-prueba/kotlin_native_game/src/nativeMain/kotlin/MustBeVariantUsage.kt → compiler-plugin/testData/api/Builtins.kt
-- `variantList()` --calls--> `Vector2`  [INFERRED]
-  mi-juego-prueba/kotlin_native_game/src/nativeMain/kotlin/MustBeVariantUsage.kt → compiler-plugin/testData/api/Builtins.kt
 
 ## Import Cycles
 - None detected.
 
-## Communities (525 total, 255 thin omitted)
+## Communities (1379 total, 1051 thin omitted)
 
 ### Community 0 - "GodotVersion"
-Cohesion: 0.05
-Nodes (17): EmptyContext(), build(), empty(), EnumConstantResolver, NativeStructureField, NativeStructureParser, ApiEnum, GodotVersion (+9 more)
+Cohesion: 0.17
+Nodes (5): EmptyContext(), ApiEnum, ExtensionApi, Header, EnumConstantResolverTest
 
 ### Community 2 - "models/ClassInfo.kt"
-Cohesion: 0.29
-Nodes (3): NativeCallablePackageRegistry, KotlinNativeCallableRunner, FileSpec
+Cohesion: 0.05
+Nodes (3): PackedInt64Array, VariantArray(), CollectionsTest
 
 ### Community 4 - "TypeOverloadGenerator.kt"
-Cohesion: 0.09
-Nodes (47): BuiltinClass, BuiltinClassConstant, BuiltinClassMember, BuiltinEnum, BuiltinMethod, Constructor, Operator, ClassDescriptor (+39 more)
+Cohesion: 0.13
+Nodes (21): BuiltinClass, BuiltinClassConstant, BuiltinClassMember, BuiltinEnum, BuiltinMethod, Constructor, Operator, ClassDescriptor (+13 more)
 
 ### Community 5 - "EnumMask"
-Cohesion: 0.06
-Nodes (22): godotVersionRoot(), GDExtensionInterface, loadExtensionApi(), loadExtensionInterface(), EnumEntries, bootstrap(), BridgeLifecycleTest, Override (+14 more)
+Cohesion: 0.29
+Nodes (5): EnumMask, T, of(), or(), toEnumMask()
 
 ### Community 6 - "GodotBindingGenerator"
 Cohesion: 0.06
@@ -513,12 +1362,12 @@ Cohesion: 0.05
 Nodes (37): Class Annotations, Excluded Annotations, @Export, @ExportCategory, @ExportColorNoAlpha, @ExportCustom, @ExportDir, @ExportEnum (+29 more)
 
 ### Community 11 - "ApiFilters"
-Cohesion: 0.05
-Nodes (10): GodotString, PackedStringArray, KotlinScriptLanguage, COpaquePointer, GodotError, Script, ScriptLanguage, packedStringArrayOf() (+2 more)
+Cohesion: 0.06
+Nodes (7): GodotString, KotlinScriptLanguage, COpaquePointer, GodotError, Script, ScriptLanguage, ScriptLanguageExtension
 
 ### Community 13 - "GodotBridge.java"
-Cohesion: 0.07
-Nodes (13): Initializer, BridgeLifecycle, Hooks, Logger, bootstrap(), GodotBridge, onEditorDeinit(), onEditorInit() (+5 more)
+Cohesion: 0.11
+Nodes (8): Initializer, bootstrap(), GodotBridge, onEditorInit(), shutdown(), Retention, SuppressWarnings, Target
 
 ### Community 18 - "gdext-rust.md"
 Cohesion: 0.07
@@ -533,12 +1382,12 @@ Cohesion: 0.13
 Nodes (35): JNIEnv, GDExtensionBool, GDExtensionClassLibraryPtr, GDExtensionInitialization, GDExtensionInterfaceGetProcAddress, cleanup_jvm(), godot_java_bridge_init(), initialize_jvm() (+27 more)
 
 ### Community 21 - "BindingInterop.kt"
-Cohesion: 0.11
-Nodes (27): CArrayPointer, CPointerVarOf, GDExtensionBoolVar, GDExtensionConstTypePtr, GDExtensionConstTypePtrVar, GDExtensionConstVariantPtrVar, GDExtensionTypePtr, GDExtensionTypePtrVar (+19 more)
+Cohesion: 0.20
+Nodes (14): GDExtensionBoolVar, allocCallError(), allocGdBool(), BindingBooleanResult, BindingCallErrorInfo, BindingStatus, checkCallError(), CPointer (+6 more)
 
 ### Community 23 - "builtin/Utils.kt"
-Cohesion: 0.13
-Nodes (17): anyToVariant(), notAnnotated(), toVariant(), Variant, variantOf(), anyToVariant(), anyToVariantOrNull(), from() (+9 more)
+Cohesion: 0.09
+Nodes (39): applyGodotType(), checkedFromEngine(), Dictionary(), GodotArray(), COpaquePointer, K, T, V (+31 more)
 
 ### Community 24 - "_copyright"
 Cohesion: 0.07
@@ -553,8 +1402,8 @@ Cohesion: 0.11
 Nodes (18): 1) GDExtension init, 2) ClassDB bridge (Java), 3) Script instance bridge (Java), 4) ScriptLanguage (GDExtension), API pública: estrategia recomendada, Componentes mínimos, Contexto, Datos del proyecto actual (+10 more)
 
 ### Community 27 - ".buildTestContext"
-Cohesion: 0.21
-Nodes (6): ValueType, RuntimeFFIConvenienceGen, ClassName, TypeName, ParsedType, RuntimeTypeResolver
+Cohesion: 0.15
+Nodes (8): Interface, ValueType, RuntimeFFIConvenienceGen, ClassName, TypeName, ParsedType, RuntimeTypeResolver, buildKdoc()
 
 ### Community 28 - "PackageRegistry"
 Cohesion: 0.26
@@ -609,16 +1458,16 @@ Cohesion: 0.24
 Nodes (7): FunctionalInterface, Arena, MemorySegment, Override, ScriptHandle, ScriptInstance, ScriptInstanceBridge
 
 ### Community 53 - "ClassDBBridge"
-Cohesion: 0.27
-Nodes (9): ClassDBBridge, ClassDefinition, ClassEntry, create(), InstanceHandle, AutoCloseable, MemorySegment, T (+1 more)
+Cohesion: 0.25
+Nodes (10): InstanceHandle, ClassDBBridge, ClassDefinition, ClassEntry, create(), InstanceHandle, AutoCloseable, MemorySegment (+2 more)
 
 ### Community 54 - "ClassExtractor.kt"
 Cohesion: 0.50
 Nodes (3): JavaNullCheckConventionsPlugin, Plugin, Project
 
 ### Community 56 - "impl/Shared.kt"
-Cohesion: 0.19
-Nodes (8): ResolvedBuiltinLayout, buildLayoutConstants(), PropertySpec, TypeName, metaToStorageInfo(), primitiveKotlinToCVar(), propertyToStorageConv(), storageToPropertyConv()
+Cohesion: 0.06
+Nodes (17): NativeStructureField, NativeStructureParser, ResolvedApiModel, ResolvedBuiltinClass, ResolvedBuiltinLayout, ResolvedEngineClass, ResolvedEnum, ResolvedNativeStructure (+9 more)
 
 ### Community 57 - "KNativeImplGen.kt"
 Cohesion: 0.42
@@ -633,20 +1482,24 @@ Cohesion: 0.37
 Nodes (12): GDExtensionCallableCustomInfo2(), GDExtensionCallError(), GDExtensionClassCreationInfo5(), GDExtensionClassMethodInfo(), GDExtensionClassVirtualMethodInfo(), GDExtensionInstanceBindingCallbacks(), GDExtensionMainLoopCallbacks(), GDExtensionMethodInfo() (+4 more)
 
 ### Community 63 - "Context"
-Cohesion: 0.06
-Nodes (20): Context, ClassCodegenLevel, GlobalConstant, MethodReturn, TypeMetaHolder, GenericBuiltinInterceptor, GenericConfig, getGenericConfig() (+12 more)
+Cohesion: 0.09
+Nodes (16): BuiltinClass, Context, ClassCodegenLevel, GenericConfig, getGenericConfig(), requiresGenerics(), ArrayGenericConfig, DictionaryGenericConfig (+8 more)
+
+### Community 64 - "NativePackageRegistry"
+Cohesion: 0.22
+Nodes (5): ClassName, NativePackageRegistry, register(), renameQualified(), resolveCoreSubpackage()
 
 ### Community 65 - "BindingInitializationCallbacks"
 Cohesion: 0.07
-Nodes (18): GDExtensionInitializationLevel, GDExtensionVariantOperator, GDExtensionVariantType, toGDE(), BindingInitializationCallbacks, COpaquePointer, CustomSignalClass, registerCustomSignalClass() (+10 more)
+Nodes (19): GDExtensionInitializationLevel, GDExtensionVariantOperator, GDExtensionVariantType, toGDE(), BindingInitializationCallbacks, COpaquePointer, CustomSignalClass, Node (+11 more)
 
 ### Community 66 - "FFMUtils"
 Cohesion: 0.11
 Nodes (15): AddressLayout, FieldLayout, KNativeStructureGenerator, StructLayout, FunctionDescriptor, FFMUtils, OfInt, MemoryLayout (+7 more)
 
 ### Community 67 - "ExtractJextractTask"
-Cohesion: 0.09
-Nodes (23): verifySha256(), ExtractJextractTask, DefaultTask, DirectoryProperty, Property, RegularFileProperty, ByteArray, UByte (+15 more)
+Cohesion: 0.19
+Nodes (15): UByte, UInt, ULong, UShort, UserAbstract, UserClass, UserData, UserEnum (+7 more)
 
 ### Community 71 - "_copyright"
 Cohesion: 0.07
@@ -661,8 +1514,8 @@ Cohesion: 0.33
 Nodes (8): Deprecated, AliasType, EnumType, EnumValue, FunctionType, HandleType, StructType, Types
 
 ### Community 74 - "StringConverter.kt"
-Cohesion: 0.39
-Nodes (8): NodePath, toGodotString(), toNodePath(), toStringName(), toVariant(), toVariantNodePath(), toVariantString(), toVariantStringName()
+Cohesion: 0.46
+Nodes (7): toGodotString(), toNodePath(), toStringName(), toVariant(), toVariantNodePath(), toVariantString(), toVariantStringName()
 
 ### Community 75 - "_copyright"
 Cohesion: 0.07
@@ -677,36 +1530,24 @@ Cohesion: 0.25
 Nodes (7): Auto-registro de clases (Java/Kotlin) — diseño, Compatibilidad Kotlin, Enfoque propuesto, Estado, Objetivo, Reglas para no romper Graal/Minify, Riesgos
 
 ### Community 79 - "model/ClassInfo.kt"
-Cohesion: 0.13
-Nodes (7): getExportedMethods(), getExportedProperties(), getRpcFunctions(), getToolAnnotation(), FunctionInfo, ParameterInfo, GodotBindingGeneratorScriptRegistryTest
+Cohesion: 0.28
+Nodes (3): godotResPath(), ParameterInfo, GodotBindingGeneratorScriptRegistryTest
 
 ### Community 80 - "KogotProcessor"
-Cohesion: 0.14
-Nodes (14): CodeGenerator, KSClassDeclaration, KSFile, KSPLogger, DiagnosticLocation, isValidExportType(), KogotProcessor, Provider (+6 more)
+Cohesion: 0.07
+Nodes (24): CodeGenerator, KSFile, KSPLogger, Category, DiagnosticCode, DiagnosticLocation, DiagnosticMessage, error() (+16 more)
 
 ### Community 81 - "AbstractCodegenRunner"
-Cohesion: 0.19
-Nodes (6): CodegenConfig, AbstractCodegenRunner, FileSpec, KotlinNativeRuntimeRunner, FileSpec, RuntimeFFIGenerator
+Cohesion: 0.11
+Nodes (10): NativeCallablePackageRegistry, KotlinNativeCallableRunner, FileSpec, KotlinNativeSignalRunner, CodegenConfig, AbstractCodegenRunner, FileSpec, KotlinNativeRuntimeRunner (+2 more)
 
 ### Community 82 - "BridgeContext"
-Cohesion: 0.15
-Nodes (5): BridgeContext, Arena, MemorySegment, Override, onSceneDeinit()
-
-### Community 83 - "KotlinCallable"
-Cohesion: 0.13
-Nodes (5): arguments, KotlinCallable, GDExtensionConstVariantPtr, CallableFactory, GDExtensionConstVariantPtr
-
-### Community 84 - "DiagnosticMessage"
-Cohesion: 0.14
-Nodes (10): Category, DiagnosticCode, DiagnosticMessage, error(), Severity, ERROR, INFO, WARNING (+2 more)
-
-### Community 88 - "InheritanceTree"
-Cohesion: 0.20
-Nodes (4): InheritanceTree, register(), renameQualified(), resolveCoreSubpackage()
+Cohesion: 0.12
+Nodes (7): BridgeContext, Arena, MemorySegment, Override, onEditorDeinit(), onSceneDeinit(), onSceneInit()
 
 ### Community 89 - "GodotBindingGenerator"
 Cohesion: 0.21
-Nodes (10): GeneratedFile, GenerationResult, GodotBindingGenerator, godotVirtualTrampolineName(), ClassName, CodeBlock, FunSpec, PropertySpec (+2 more)
+Nodes (12): beginGuardedCall(), endGuardedCall(), GeneratedFile, GenerationResult, GodotBindingGenerator, godotVirtualTrampolineName(), ClassName, CodeBlock (+4 more)
 
 ### Community 90 - "CodegenOptions"
 Cohesion: 0.21
@@ -734,18 +1575,18 @@ Nodes (6): buildLazyBlock(), commonConfiguration(), createFile(), CodeBlock, Fil
 
 ### Community 99 - "GodotEnum.kt"
 Cohesion: 0.08
-Nodes (7): StringName, KotlinScript, GodotError, Script, ScriptLanguage, VariantDictionary, ScriptExtension
+Nodes (6): StringName, KotlinScript, GodotError, Script, ScriptExtension, ScriptLanguage
 
 ### Community 100 - "classCreationInfo6"
-Cohesion: 0.06
-Nodes (35): CanvasItem, Node, Node2D, RefCounted, Resource, Sprite2D, Boss, Damageable (+27 more)
+Cohesion: 0.17
+Nodes (15): CanvasItem, Node, Node2D, Boss, Damageable, Enemy, engineClasses(), GameManager (+7 more)
 
 ### Community 101 - "StringNameCache"
 Cohesion: 0.46
 Nodes (4): Arena, MemorySegment, OfInt, StringNameCache
 
 ### Community 102 - "JextractTask"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (10): JextractArgs, JextractTask, ConfigurableFileCollection, DirectoryProperty, Exec, ListProperty, MapProperty, Property (+2 more)
 
 ### Community 109 - "BuiltinClassMemberOffsets.kt"
@@ -765,20 +1606,20 @@ Cohesion: 0.12
 Nodes (11): GeneratorBackend, JAVA_FFM, KOTLIN_NATIVE, GeneratorKind, API, CALLABLE, RUNTIME, SIGNAL (+3 more)
 
 ### Community 114 - "CallableFactory"
-Cohesion: 0.14
-Nodes (32): Aabb, Basis, Builtin, Color, Dictionary, AutoCloseable, GodotNative, PackedByteArray (+24 more)
+Cohesion: 0.15
+Nodes (31): Aabb, Basis, Builtin, Color, Dictionary, AutoCloseable, GodotNative, NodePath (+23 more)
 
 ### Community 115 - "castToInternal"
-Cohesion: 0.60
-Nodes (5): Convert, castTo(), castToInternal(), castToOrNull(), GDExtensionObjectPtr
+Cohesion: 0.33
+Nodes (9): Convert, adoptedWrapperOf(), GDExtensionObjectPtr, wrapperOf(), castTo(), castToInternal(), castToOrNull(), GDExtensionObjectPtr (+1 more)
 
 ### Community 116 - "properties"
-Cohesion: 0.29
-Nodes (7): type, properties, type, type, arguments, legacy_type_name, name
+Cohesion: 0.20
+Nodes (12): items, type, items, type, additionalProperties, properties, type, type (+4 more)
 
 ### Community 117 - "ValidationResultImpl"
-Cohesion: 0.07
-Nodes (22): AbstractFirPhasedDiagnosticTest, AdditionalSourceProvider, KogotFirCheckersExtension, KogotFirExtensionRegistrar, KogotCompilerPluginRegistrar, CompilerConfiguration, AbstractKogotDiagnosticTest, GodotApiSourceProvider (+14 more)
+Cohesion: 0.06
+Nodes (23): AbstractFirPhasedDiagnosticTest, AdditionalSourceProvider, KogotFirCheckersExtension, KogotFirExtensionRegistrar, KogotCompilerPluginRegistrar, CompilerConfiguration, AbstractKogotDiagnosticTest, GodotApiSourceProvider (+15 more)
 
 ### Community 118 - "DokkaConventionsPlugin"
 Cohesion: 0.40
@@ -793,8 +1634,8 @@ Cohesion: 0.17
 Nodes (11): additionalProperties, $id, _copyright, format_version, interface, $schema, types, required (+3 more)
 
 ### Community 126 - "properties"
-Cohesion: 0.20
-Nodes (12): items, type, items, type, additionalProperties, properties, type, type (+4 more)
+Cohesion: 0.29
+Nodes (7): type, properties, type, type, arguments, legacy_type_name, name
 
 ### Community 128 - "ImplementationPackageRegistry"
 Cohesion: 0.12
@@ -813,20 +1654,20 @@ Cohesion: 0.17
 Nodes (11): additionalProperties, $id, _copyright, format_version, interface, $schema, types, required (+3 more)
 
 ### Community 134 - "properties"
-Cohesion: 0.20
-Nodes (12): items, type, items, type, additionalProperties, properties, type, type (+4 more)
+Cohesion: 0.29
+Nodes (7): type, properties, type, type, arguments, legacy_type_name, name
 
 ### Community 135 - "v4_7_0/gdextension_interface.schema.json"
 Cohesion: 0.17
 Nodes (11): additionalProperties, $id, _copyright, format_version, interface, $schema, types, required (+3 more)
 
 ### Community 136 - "properties"
-Cohesion: 0.20
-Nodes (12): items, type, items, type, additionalProperties, properties, type, type (+4 more)
+Cohesion: 0.29
+Nodes (7): type, properties, type, type, arguments, legacy_type_name, name
 
 ### Community 137 - "filterValuesNotNull"
 Cohesion: 0.33
-Nodes (5): filterValuesNotNull(), T, withExceptionContext(), K, V
+Nodes (5): filterValuesNotNull(), K, T, V, withExceptionContext()
 
 ### Community 138 - "SyncMode"
 Cohesion: 0.50
@@ -841,12 +1682,12 @@ Cohesion: 0.20
 Nodes (12): items, type, items, type, additionalProperties, properties, type, type (+4 more)
 
 ### Community 146 - "GDExtensionCallErrorType"
-Cohesion: 0.15
-Nodes (10): GDExtensionCallErrorType, withTransientGodotStrings(), withTransientStringNames(), write(), registerProperty(), registerCustomSignal(), PropertyHint, PropertyUsageFlags (+2 more)
+Cohesion: 0.22
+Nodes (7): GDExtensionCallErrorType, R, withTransientGodotStrings(), withTransientStringNames(), write(), registerCustomSignal(), RegisterSignal
 
 ### Community 148 - "RecordingHooks"
-Cohesion: 0.12
-Nodes (13): GodotObject, GodotNative, AutoCloseable, SignalConnection, AutoCloseable, F, GodotError, KProperty (+5 more)
+Cohesion: 0.15
+Nodes (7): AutoCloseable, SignalConnection, AutoCloseable, GodotError, Signal, T, TypedSignal
 
 ### Community 149 - "JextractRunTask"
 Cohesion: 0.33
@@ -901,8 +1742,8 @@ Cohesion: 0.50
 Nodes (3): GodotCodegenChorePlugin, Plugin, Project
 
 ### Community 163 - "Sprite"
-Cohesion: 0.29
-Nodes (4): Callable, Vector2, typedCallableSamples(), Sprite
+Cohesion: 0.11
+Nodes (6): Vector2, Sprite, SpriteBench, MatrixTextEdit, MustBeVariantTest, TextEdit
 
 ### Community 164 - "deprecated"
 Cohesion: 0.18
@@ -961,8 +1802,8 @@ Cohesion: 0.20
 Nodes (10): items, type, type, description, return_value, type, additionalProperties, properties (+2 more)
 
 ### Community 182 - "toClassInfo"
-Cohesion: 0.17
-Nodes (17): KSType, expandTypeAliases(), findVirtualMethodOverride(), getLineNumber(), isGodotObject(), isGodotVirtualMethod(), registeredGodotClassName(), toAnnotationInfo() (+9 more)
+Cohesion: 0.20
+Nodes (20): KSType, expandTypeAliases(), findVirtualMethodOverride(), getLineNumber(), isDeclaredInAnotherGodotClass(), isGodotAnnotated(), isGodotObject(), isGodotVirtualMethod() (+12 more)
 
 ### Community 186 - "properties"
 Cohesion: 0.22
@@ -993,20 +1834,20 @@ Cohesion: 0.57
 Nodes (6): GDExtensionClassMethodCall, MethodArgument, registerMethod(), registerMethodGetter(), registerMethodSetter(), MethodFlags
 
 ### Community 200 - "required"
-Cohesion: 0.22
-Nodes (10): items, items, type, additionalProperties, required, arguments, description, kind (+2 more)
+Cohesion: 0.25
+Nodes (8): allOf, required, unevaluatedProperties, arguments, description, kind, name, items
 
 ### Community 201 - "generate"
-Cohesion: 0.36
-Nodes (3): KotlinNativeCallableGenerator, FileSpec, FunSpec
+Cohesion: 0.17
+Nodes (9): KotlinNativeCallableGenerator, FileSpec, FunSpec, checkGodotError(), GodotError, createInstanceFromKotlin(), createInstanceFunc(), GDExtensionObjectPtr (+1 more)
 
 ### Community 202 - "enum"
 Cohesion: 0.25
 Nodes (8): alias, enum, function, handle, struct, enum, type, kind
 
 ### Community 203 - "required"
-Cohesion: 0.25
-Nodes (8): allOf, required, unevaluatedProperties, arguments, description, kind, name, items
+Cohesion: 0.22
+Nodes (10): items, items, type, additionalProperties, required, arguments, description, kind (+2 more)
 
 ### Community 204 - "enum"
 Cohesion: 0.25
@@ -1021,8 +1862,8 @@ Cohesion: 0.25
 Nodes (8): alias, enum, function, handle, struct, enum, type, kind
 
 ### Community 211 - "required"
-Cohesion: 0.25
-Nodes (8): allOf, required, unevaluatedProperties, arguments, description, kind, name, items
+Cohesion: 0.22
+Nodes (10): items, items, type, additionalProperties, required, arguments, description, kind (+2 more)
 
 ### Community 212 - "enum"
 Cohesion: 0.25
@@ -1033,8 +1874,8 @@ Cohesion: 0.22
 Nodes (8): GDExtensionCallableCustomEqual, GDExtensionCallableCustomFree, GDExtensionCallableCustomGetArgumentCount, GDExtensionCallableCustomHash, GDExtensionCallableCustomIsValid, GDExtensionCallableCustomLessThan, GDExtensionCallableCustomToString, CallableTrampolines
 
 ### Community 216 - "required"
-Cohesion: 0.25
-Nodes (8): allOf, required, unevaluatedProperties, arguments, description, kind, name, items
+Cohesion: 0.22
+Nodes (10): items, items, type, additionalProperties, required, arguments, description, kind (+2 more)
 
 ### Community 223 - "enum"
 Cohesion: 0.25
@@ -1044,17 +1885,25 @@ Nodes (8): alias, enum, function, handle, struct, enum, type, kind
 Cohesion: 0.33
 Nodes (3): PropertyInfo, SignalParameterInfo, SignalRegistrationTest
 
+### Community 225 - "Godot.kt"
+Cohesion: 0.60
+Nodes (4): main(), runAll(), runIsolated(), Godot
+
 ### Community 229 - "registerCustomSignal"
 Cohesion: 0.23
 Nodes (14): classCompatibility(), combineAll(), containerCompatibility(), isGodotObject(), KogotClassIds, ClassId, typeParameterCompatibility(), VariantCompatibility (+6 more)
 
 ### Community 230 - "NodeVirtualCalls"
-Cohesion: 0.08
-Nodes (14): GDExtensionClassCallVirtual, GDExtensionStringNamePtr, checkGodotError(), GodotError, createInstanceFunc(), GDExtensionObjectPtr, resolveVirtualCall(), KotlinResourceFormatLoader (+6 more)
+Cohesion: 0.24
+Nodes (3): KotlinResourceFormatLoader, ResourceFormatLoader, KotlinScriptRegistration
 
 ### Community 231 - "NodeVirtualDispatcher"
 Cohesion: 0.24
 Nodes (9): fixed2d3d(), isAllUpperCase(), isKotlinKeyword(), renameAllUpperCaseToCamelCase(), renameGodotClass(), safeIdentifier(), sanitizeTypeName(), screamingToPascalCase() (+1 more)
+
+### Community 232 - "getInstance"
+Cohesion: 0.24
+Nodes (7): createInstanceData(), getInstance(), InstanceHandle, instanceOrNull(), COpaquePointer, GDExtensionObjectPtr, T
 
 ### Community 234 - "required"
 Cohesion: 0.25
@@ -1069,20 +1918,20 @@ Cohesion: 0.32
 Nodes (3): DefaultVariantTypeResolver, ClassName, VariantTypeResolver
 
 ### Community 238 - "type"
-Cohesion: 0.20
-Nodes (10): items, type, allOf, type, unevaluatedProperties, _copyright, see, items (+2 more)
-
-### Community 239 - "type"
 Cohesion: 0.29
 Nodes (7): items, type, type, _copyright, see, items, type
+
+### Community 239 - "type"
+Cohesion: 0.20
+Nodes (10): items, type, allOf, type, unevaluatedProperties, _copyright, see, items (+2 more)
 
 ### Community 240 - "asList"
 Cohesion: 0.11
 Nodes (11): AnnotationInfo, getArgument(), T, getExportMethodAnnotation(), getRpcAnnotation(), Builtin, getExportAnnotation(), getRegisterSignalAnnotation() (+3 more)
 
 ### Community 241 - "exported/build.gradle.kts"
-Cohesion: 0.06
-Nodes (29): Family, KogotExtension, DirectoryProperty, ListProperty, MapProperty, Property, RegularFileProperty, KogotPlugin (+21 more)
+Cohesion: 0.19
+Nodes (18): Family, KogotPlugin, KogotExtension, KotlinMultiplatformExtension, KotlinNativeTarget, Plugin, Project, godotArchName() (+10 more)
 
 ### Community 242 - "godotKotlinInit"
 Cohesion: 0.27
@@ -1093,32 +1942,44 @@ Cohesion: 0.29
 Nodes (7): items, type, type, _copyright, see, items, type
 
 ### Community 246 - "type"
-Cohesion: 0.29
-Nodes (7): items, type, type, _copyright, see, items, type
+Cohesion: 0.20
+Nodes (10): items, type, allOf, type, unevaluatedProperties, _copyright, see, items (+2 more)
 
 ### Community 247 - "type"
-Cohesion: 0.29
-Nodes (7): items, type, type, _copyright, see, items, type
+Cohesion: 0.20
+Nodes (10): items, type, allOf, type, unevaluatedProperties, _copyright, see, items (+2 more)
 
 ### Community 248 - "type"
 Cohesion: 0.29
 Nodes (7): items, type, type, _copyright, see, items, type
 
+### Community 249 - "NoOpPackageRegistry"
+Cohesion: 0.22
+Nodes (3): ClassName, NoOpPackageRegistry, RefCountedClassificationTest
+
 ### Community 251 - "track.sh"
 Cohesion: 0.60
 Nodes (4): error(), info(), resolve_workdir(), track.sh script
 
+### Community 253 - "godotVersionRoot"
+Cohesion: 0.11
+Nodes (3): GodotArray, VariantDictionary(), setEntry()
+
 ### Community 257 - "model/AnnotationInfo.kt"
-Cohesion: 0.33
-Nodes (3): KotlinNativeSignalGenerator, FileSpec, FunSpec
+Cohesion: 0.20
+Nodes (5): FileSpec, KotlinNativeSignalGenerator, FileSpec, FunSpec, NativeSignalPackageRegistry
+
+### Community 310 - "builtin/VariantValue.kt"
+Cohesion: 0.06
+Nodes (19): anyToVariant(), notAnnotated(), toVariant(), Type, BOOL, FLOAT, INT, NIL (+11 more)
 
 ### Community 319 - "source/build.gradle.kts"
 Cohesion: 0.25
 Nodes (6): GenerateEntryPointTask, DefaultTask, DirectoryProperty, FileSpec, Property, MemberName
 
 ### Community 454 - "BuildConfiguration"
-Cohesion: 0.24
-Nodes (9): checkAndNormalizeTypeName(), BuildConfiguration, DOUBLE_32, DOUBLE_64, FLOAT_32, FLOAT_64, defaultFor(), fromJsonName() (+1 more)
+Cohesion: 0.16
+Nodes (10): ResolvedBuiltinAlignTest, checkAndNormalizeTypeName(), BuildConfiguration, DOUBLE_32, DOUBLE_64, FLOAT_32, FLOAT_64, defaultFor() (+2 more)
 
 ### Community 455 - "godotKotlinInit"
 Cohesion: 0.12
@@ -1157,8 +2018,8 @@ Cohesion: 0.22
 Nodes (8): BaseDiagnosticRendererFactory, KogotDiagnosticRenderers, KogotDiagnostics, ConeKotlinType, KtDiagnosticFactory1, KtDiagnosticFactory2, KtDiagnosticFactory3, KtDiagnosticsContainer
 
 ### Community 473 - ".createCustomInfo2"
-Cohesion: 0.29
-Nodes (6): GDExtensionCallableCustomCall, CallableBinding, COpaquePointer, CValue, GodotNative, ULong
+Cohesion: 0.17
+Nodes (11): GDExtensionCallableCustomCall, GDExtensionInt, CallableBinding, CArrayPointer, COpaquePointer, CPointer, CValue, GDExtensionConstVariantPtrVar (+3 more)
 
 ### Community 474 - "return_value"
 Cohesion: 0.20
@@ -1184,6 +2045,10 @@ Nodes (8): Impact, Outcome, Prior art in this lineage, Problem, Scope, Verificat
 Cohesion: 0.22
 Nodes (9): const, type, properties, format_version, $schema, types, const, type (+1 more)
 
+### Community 482 - ".buildTestContext"
+Cohesion: 0.07
+Nodes (15): AnimationPlayer, ColorPicker, RID, InputEventKey, ItemList, MatrixAnimationPlayer, MatrixColorPicker, MatrixInputEventKey (+7 more)
+
 ### Community 483 - "complexExpressions.kt"
 Cohesion: 0.25
 Nodes (3): Box, identity(), T
@@ -1205,12 +2070,12 @@ Cohesion: 0.25
 Nodes (8): alias, enum, function, handle, struct, enum, type, kind
 
 ### Community 489 - ".execute"
-Cohesion: 0.29
-Nodes (3): KotlinNativeSignalRunner, FileSpec, NativeSignalPackageRegistry
+Cohesion: 0.09
+Nodes (21): CoroutineContext, CoroutineScope, GDExtensionStringNamePtr, GDExtensionClassCallVirtual, resolveVirtualCall(), guardCallback(), R, reportCallbackFailure() (+13 more)
 
 ### Community 491 - "typeAliases"
-Cohesion: 0.29
-Nodes (6): AABB, RID, typeAliases(), Pattern, Position, Positions
+Cohesion: 0.33
+Nodes (5): AABB, typeAliases(), Pattern, Position, Positions
 
 ### Community 492 - "Virtual dispatch: heap-backed builtin return support (issue #135)"
 Cohesion: 0.29
@@ -1236,29 +2101,225 @@ Nodes (4): F, ReadOnlyProperty, signal(), TypedSignal
 Cohesion: 0.40
 Nodes (3): addTwice(), Box, T
 
+### Community 502 - "Interface"
+Cohesion: 0.07
+Nodes (14): FileAccess, ImageFormatLoader, IntVar, CPointer, GodotError, Image, ImageFormatLoaderExtension, MultiplayerAPIExtension (+6 more)
+
 ### Community 505 - "inspect-object-repro"
 Cohesion: 0.50
 Nodes (3): inspect-object-repro, Usage, Why this exists
 
+### Community 516 - "testData/api/GodotNative.kt"
+Cohesion: 0.29
+Nodes (6): GodotNative, PropertyHint, NONE, PropertyUsageFlags, DEFAULT, registerProperty()
+
+### Community 525 - "NativeLeakTest"
+Cohesion: 0.11
+Nodes (8): cHeapInUse(), assertNoGrowth(), printTiming(), settleCleaners(), Node, LeakTestBase, LeakTestProbe, NativeLeakTest
+
+### Community 527 - "instantiate"
+Cohesion: 0.11
+Nodes (12): Area2D, Sprite2D, instantiate(), T, DowncastTest, Node, SceneTree, MatrixArea2D (+4 more)
+
+### Community 528 - "WrapperResolverTest"
+Cohesion: 0.14
+Nodes (10): ClassNode, GDExtensionObjectPtr, W, GDExtensionObjectPtr, W, WrapperResolver, GDExtensionObjectPtr, Node (+2 more)
+
+### Community 529 - "Fuga de referencia de `RefCounted`: resuelta para el caso común"
+Cohesion: 0.07
+Nodes (26): Abierto, no resuelto aquí, Builtins de tipo valor: el almacenamiento propio lo libera un `Cleaner` (#216), Comparación con otros bindings, Conclusiones para kogot, Fuga de referencia de `RefCounted`: resuelta para el caso común, godot_dart (Dart) — mismo tipo de bug que kogot ya revirtió, no un modelo a copiar, godot-dlang (D) — `godot-dlang/godot-dlang`, godot-rust (Rust) — `godot-rust/gdext` (+18 more)
+
+### Community 530 - "GodotList"
+Cohesion: 0.13
+Nodes (8): AbstractMutableList, E, GodotList, T, get(), insert(), set(), RandomAccess
+
+### Community 531 - "Resource"
+Cohesion: 0.09
+Nodes (11): Resource, Item, KotlinResourceFormatSaver, GodotError, ResourceFormatSaver, UInt, ForcedFreeTest, MatrixMutex (+3 more)
+
+### Community 532 - "GodotMap"
+Cohesion: 0.17
+Nodes (6): AbstractMutableMap, Entry, GodotMap, K, V, MutableMap
+
+### Community 533 - "GodotObject"
+Cohesion: 0.19
+Nodes (16): GodotObject, GodotNative, bindConstructed(), BindingSlot, constructEngineObject(), finishConstruction(), identityCallbacks(), COpaquePointer (+8 more)
+
+### Community 534 - "GodotCoroutinesTest"
+Cohesion: 0.14
+Nodes (5): Job, GodotNotification, CoroutineProbe, GodotCoroutinesTest, Node
+
+### Community 535 - "Hooks"
+Cohesion: 0.18
+Nodes (4): BridgeLifecycle, Hooks, Logger, MatrixLogger
+
+### Community 536 - "InheritanceMatrix.kt"
+Cohesion: 0.10
+Nodes (20): AESContext, AudioEffectHighShelfFilter, AudioEffectSpectrumAnalyzer, CameraAttributes, MatrixAESContext, MatrixAudioEffectHighShelfFilter, MatrixAudioEffectSpectrumAnalyzer, MatrixCameraAttributes (+12 more)
+
+### Community 537 - "PrepareGodotTestHostTask"
+Cohesion: 0.10
+Nodes (15): kogotExtension(), DirectoryProperty, ListProperty, MapProperty, Property, RegularFileProperty, GodotTestIsolation, NONE (+7 more)
+
+### Community 538 - "Button"
+Cohesion: 0.16
+Nodes (4): Button, MatrixButton, SignalConnectionsTest, SignalDeclarationTest
+
+### Community 539 - "TypeOverloadGeneratorTest"
+Cohesion: 0.29
+Nodes (4): FunSpec, TypeName, UtilityFunction, TypeOverloadGeneratorTest
+
+### Community 540 - "EngineOriginatedSignalsTest"
+Cohesion: 0.11
+Nodes (7): Control, HSlider, LineEdit, MatrixControl, MatrixHSlider, MatrixLineEdit, EngineOriginatedSignalsTest
+
+### Community 541 - "KogotPluginWireDependenciesTest"
+Cohesion: 0.15
+Nodes (7): KogotPluginWireDependenciesTest, KogotExtension, KotlinMultiplatformExtension, KotlinNativeTarget, NamedDomainObjectContainer, KotlinDependencyHandler, KotlinSourceSet
+
+### Community 542 - "assertKnownBug"
+Cohesion: 0.13
+Nodes (3): InheritanceTest, assertKnownBug(), KnownBugTest
+
+### Community 543 - ".check"
+Cohesion: 0.17
+Nodes (8): verifySha256(), ExtractJextractTask, DefaultTask, DirectoryProperty, Property, RegularFileProperty, ByteArray, RegularFile
+
+### Community 544 - "matrix.c"
+Cohesion: 0.15
+Nodes (16): GDExtensionBool, GDExtensionClassCallVirtual, GDExtensionClassInstancePtr, GDExtensionClassLibraryPtr, GDExtensionInitialization, GDExtensionInterfaceGetProcAddress, GDExtensionObjectPtr, create_instance() (+8 more)
+
+### Community 545 - "RefCounted"
+Cohesion: 0.28
+Nodes (13): RefCounted, adoptConstructedReference(), adoptReturnedReference(), attachRefCountedRelease(), deferRefCountedRelease(), dropReturnedReference(), GDExtensionObjectPtr, T (+5 more)
+
+### Community 546 - "classCreationInfo6"
+Cohesion: 0.17
+Nodes (12): GDExtensionClassCreateInstance2, GDExtensionClassCreationInfo6, GDExtensionClassFreeInstance, GDExtensionClassGetVirtual2, classCreationInfo5(), classCreationInfo6(), COpaquePointer, CValue (+4 more)
+
+### Community 547 - ".create"
+Cohesion: 0.17
+Nodes (10): arguments, array(), dictionary(), K, R, T, V, withDefaultArgument() (+2 more)
+
+### Community 548 - "allocPtrArrayImpl"
+Cohesion: 0.19
+Nodes (13): CPointerVarOf, GDExtensionConstTypePtr, GDExtensionConstTypePtrVar, GDExtensionTypePtr, GDExtensionTypePtrVar, allocConstTypePtrArray(), allocConstVariantPtrArray(), allocPtrArrayImpl() (+5 more)
+
+### Community 549 - "TypeInfo"
+Cohesion: 0.27
+Nodes (3): GodotPrimitives, TypeInfo, GodotBindingGeneratorInheritanceTest
+
+### Community 550 - "runKogotProcessor"
+Cohesion: 0.29
+Nodes (5): hasNoKogotDiagnostics(), kotlinSources(), runKogotProcessor(), runKogotProcessorWithDependency(), KspMappingTest
+
+### Community 551 - "KotlinNativeTypeResolverTest"
+Cohesion: 0.18
+Nodes (3): MethodReturn, TypeMetaHolder, KotlinNativeTypeResolverTest
+
+### Community 552 - "Callable"
+Cohesion: 0.21
+Nodes (4): Callable, CallableProbe, CallableTest, Node
+
+### Community 553 - "RegisterGodotExtensionTask"
+Cohesion: 0.17
+Nodes (5): DefaultTask, DirectoryProperty, Property, RegisterGodotExtensionTask, RegisterGodotExtensionTaskTest
+
+### Community 556 - "PendingReleases"
+Cohesion: 0.29
+Nodes (4): Entry, GDExtensionObjectPtr, R, PendingReleases
+
+### Community 558 - "Corrutinas: dispatcher del hilo principal de Godot y adaptadores `suspend`"
+Cohesion: 0.18
+Nodes (10): Corrutinas: dispatcher del hilo principal de Godot y adaptadores `suspend`, Costos y límites medidos, Cómo declaran su `Dispatchers.Main` Swing y Android (kotlinx.coroutines 1.10.2, desde los sources), Cómo lo resuelve el resto del ecosistema en Kotlin/Native, Decisión para kogot, El prototipo, Experimento: `Dispatchers.Main = GodotMain` en Linux nativo, Próximos pasos propuestos (+2 more)
+
+### Community 559 - "ClassInfo.kt"
+Cohesion: 0.22
+Nodes (7): engineBaseClassShortName(), getExportedMethods(), getExportedProperties(), getParentClassShortName(), getRpcFunctions(), getToolAnnotation(), FunctionInfo
+
+### Community 561 - "MethodArg"
+Cohesion: 0.40
+Nodes (3): MethodArg, UtilityFunction, NativeMethodGeneratorDefaultsTest
+
+### Community 563 - "Diseño: built-ins de datos planos como valores de Kotlin"
+Cohesion: 0.20
+Nodes (9): Alcance, Cambios de comportamiento, Diseño: built-ins de datos planos como valores de Kotlin, Fallos previos encontrados (leídos en el código, no ejecutados), Fases (máximo 5 archivos cada una, con aprobación entre ellas), Frontera con el motor, Pruebas, Qué hace el motor con la memoria (+1 more)
+
+### Community 564 - "KogotTestPlugin"
+Cohesion: 0.31
+Nodes (5): KogotTestPlugin, KogotExtension, KotlinNativeTarget, Plugin, Project
+
+### Community 565 - "DowncastTest.kt"
+Cohesion: 0.22
+Nodes (7): DowncastBase, DowncastCounters, DowncastDerived, DowncastNode, DowncastProbeMesh, DowncastResource, Mesh
+
+### Community 566 - ".shutdownResetsLifecycleState"
+Cohesion: 0.47
+Nodes (4): bootstrap(), BridgeLifecycleTest, RecordingLogger, Test
+
+### Community 568 - "Godot native test harness"
+Cohesion: 0.25
+Nodes (7): CI, Godot native test harness, How it works, Known limits / next steps, Options, Using it in a module, Writing tests
+
+### Community 570 - "SignalDelegate"
+Cohesion: 0.46
+Nodes (6): F, KProperty, ReadOnlyProperty, signal(), SignalDelegate, TypedSignal
+
+### Community 573 - "EnumConstantResolver"
+Cohesion: 0.38
+Nodes (3): build(), empty(), EnumConstantResolver
+
+### Community 574 - "Matriz de herencia: qué clases del motor puede heredar una clase `@Godot`"
+Cohesion: 0.29
+Nodes (6): Bugs encontrados, Costo de la matriz en el proyecto de prueba, Cómo regenerarla, Lo que no es de kogot, Matriz de herencia: qué clases del motor puede heredar una clase `@Godot`, Resultado
+
+### Community 575 - "GodotEnum.kt"
+Cohesion: 0.48
+Nodes (6): EnumEntries, entries(), fromValue(), fromValueOrNull(), GodotEnum, T
+
+### Community 576 - "loadExtensionApi"
+Cohesion: 0.47
+Nodes (4): godotVersionRoot(), GDExtensionInterface, loadExtensionApi(), loadExtensionInterface()
+
+### Community 577 - "Interoperabilidad Kotlin ↔ GDScript y clases `*Extension` del motor"
+Cohesion: 0.33
+Nodes (5): Bugs encontrados, Clases `*Extension` del motor, Cómo está escrita la prueba, por los bugs de arriba, Interoperabilidad Kotlin ↔ GDScript y clases `*Extension` del motor, Qué funciona
+
+### Community 578 - "Issue #119 — Fase 0: colecciones tipadas anidadas en Godot 4.7.2"
+Cohesion: 0.33
+Nodes (5): Decisión para el diseño, Issue #119 — Fase 0: colecciones tipadas anidadas en Godot 4.7.2, Pendiente (verificación por la API C desde kogot), Resultados, Script
+
+### Community 579 - "generate_inheritance_matrix.py"
+Cohesion: 0.40
+Nodes (5): Json, MatrixJSON, generated_classes(), main(), Godot name -> (Kotlin FQN, open, constructor visibility), read from the generate
+
+### Community 581 - "RegistrationOrderTest.kt"
+Cohesion: 0.53
+Nodes (5): Node, OrderChildFirst, OrderChildLast, OrderParentFirst, OrderParentLast
+
+### Community 584 - "GenerateTestHarnessTask"
+Cohesion: 0.40
+Nodes (3): GenerateTestHarnessTask, DefaultTask, DirectoryProperty
+
 ## Knowledge Gaps
-- **956 isolated node(s):** `KOTLIN_NATIVE`, `JAVA_FFM`, `API`, `RUNTIME`, `CALLABLE` (+951 more)
+- **1027 isolated node(s):** `KOTLIN_NATIVE`, `JAVA_FFM`, `API`, `RUNTIME`, `CALLABLE` (+1022 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **255 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1051 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `KotlinNativeCallableGenerator` connect `generate` to `models/ClassInfo.kt`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
-- **Why does `GodotObject` connect `RecordingHooks` to `classCreationInfo6`, `ApiFilters`, `CallableFactory`, `castToInternal`, `signal`, `createKotlinScriptInstance`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **Why does `CodegenConfig` connect `AbstractCodegenRunner` to `models/ClassInfo.kt`, `.execute`, `.execute`, `ApiItem`, `CodegenRunner`, `GenerateGodotTask`, `CodegenOptions`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Why does `GodotObject` connect `GodotObject` to `RefCounted`, `.buildTestContext`, `classCreationInfo6`, `ApiFilters`, `CallableFactory`, `signal`, `RecordingHooks`, `castToInternal`, `Interface`, `godotVersionRoot`, `SignalDelegate`, `createKotlinScriptInstance`?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `Logger` connect `Hooks` to `.shutdownResetsLifecycleState`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+- **Why does `MatrixObject` connect `GodotObject` to `InheritanceMatrix.kt`?**
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+- **Are the 11 inferred relationships involving `Variant` (e.g. with `applyGodotType()` and `toCollectionOrNull()`) actually correct?**
+  _`Variant` has 11 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `KOTLIN_NATIVE`, `JAVA_FFM`, `API` to the rest of the system?**
-  _956 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `GodotVersion` be split into smaller, more focused modules?**
-  _Cohesion score 0.05137844611528822 - nodes in this community are weakly interconnected._
+  _1027 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `models/ClassInfo.kt` be split into smaller, more focused modules?**
+  _Cohesion score 0.04751131221719457 - nodes in this community are weakly interconnected._
 - **Should `TypeOverloadGenerator.kt` be split into smaller, more focused modules?**
-  _Cohesion score 0.08700564971751412 - nodes in this community are weakly interconnected._
-- **Should `EnumMask` be split into smaller, more focused modules?**
-  _Cohesion score 0.060451977401129946 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12903225806451613 - nodes in this community are weakly interconnected._
