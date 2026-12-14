@@ -106,16 +106,16 @@ class KNativeImplGen {
                 .endControlFlow()
                 .build()
 
-        // ── enum — read Long, convert via GodotEnum.fromValue<T>() ────
+        // ── enum — read a C int, convert via GodotEnum.fromValue<T>() ────
         is FieldKind.GodotEnumKind -> {
             val godotEnumClass = context.classNameForOrDefault("GodotEnum")
             FunSpec
                 .getterBuilder()
                 .addStatement(
-                    "return %T.fromValue<%T>(%M(storage, %L))",
+                    "return %T.fromValue<%T>(%M(storage, %L).toLong())",
                     godotEnumClass,
                     kind.kotlinType,
-                    implPackageRegistry.memberNameForOrDefault("getLong"),
+                    implPackageRegistry.memberNameForOrDefault("getInt"),
                     offsetBytes,
                 )
                 .build()
@@ -191,18 +191,29 @@ class KNativeImplGen {
                 )
                 .build()
 
-        // ── enum + bitfield — both are GodotEnum, use .value ──────────
-        is FieldKind.GodotEnumKind,
-        is FieldKind.BitfieldKind,
-        -> FunSpec
-            .setterBuilder()
-            .addParameter("value", publicType)
-            .addStatement(
-                "%M(storage, %L, value.value)",
-                implPackageRegistry.memberNameForOrDefault("setLong"),
-                offsetBytes,
-            )
-            .build()
+        // ── enum — a C int; the Long value of GodotEnum is narrowed ──
+        is FieldKind.GodotEnumKind ->
+            FunSpec
+                .setterBuilder()
+                .addParameter("value", publicType)
+                .addStatement(
+                    "%M(storage, %L, value.value.toInt())",
+                    implPackageRegistry.memberNameForOrDefault("setInt"),
+                    offsetBytes,
+                )
+                .build()
+
+        // ── bitfield — Long, use .value ───────────────────────────────
+        is FieldKind.BitfieldKind ->
+            FunSpec
+                .setterBuilder()
+                .addParameter("value", publicType)
+                .addStatement(
+                    "%M(storage, %L, value.value)",
+                    implPackageRegistry.memberNameForOrDefault("setLong"),
+                    offsetBytes,
+                )
+                .build()
 
         FieldKind.Unimplemented -> error("Unimplemented field type setter: $publicType")
     }

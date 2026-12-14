@@ -120,6 +120,12 @@ class NativeBuiltinClassGenerator(
          * We generate compareTo only once even if <, <=, >, >= all appear.
          */
         private val COMPARE_OPERATORS = setOf("<", "<=", ">", ">=")
+
+        /**
+         * Builtins whose members are not the fields found at the JSON offsets, so the engine reads and writes them.
+         * `Basis` is stored by rows and `x`, `y`, `z` are its columns.
+         */
+        private val ENGINE_ACCESSED_MEMBERS = setOf("Basis")
     }
 
     /** Generates the [FileSpec] for [builtinClass], or null if it belongs to [NativeBuiltinClassGenerator.SKIPPED_TYPES]. */
@@ -128,7 +134,9 @@ class NativeBuiltinClassGenerator(
         val spec = generate(builtinClass) ?: return null
         val godotName = builtinClass.name
         // Members that have no storage offset → need fptr lazy props
-        val offsetMembers = builtinClass.layout?.memberOffsets?.keys ?: emptySet()
+        val offsetMembers = builtinClass.layout?.memberOffsets?.keys
+            ?.takeUnless { godotName in ENGINE_ACCESSED_MEMBERS }
+            .orEmpty()
         val utilMembers = builtinClass.raw.members.filter { it.name !in offsetMembers }
         val genericConfig = genericInterceptor.getGenericConfig(builtinClass.raw)
         return createFile(spec.name!!, context.packageForOrDefault(godotName)) {
@@ -230,7 +238,7 @@ class NativeBuiltinClassGenerator(
                 .experimentalApiAnnotation(builtinClass.name, member.name)
                 .addKdocIfPresent(member)
 
-            if (memberMeta != null) {
+            if (memberMeta != null && builtinClass.name !in ENGINE_ACCESSED_MEMBERS) {
                 // Has direct storage offset → fast path
                 val getter = body.buildMemberGetter(member.name, memberMeta, memberType)
                 propBuilder.getter(getter)
@@ -238,7 +246,7 @@ class NativeBuiltinClassGenerator(
                 val setter = body.buildMemberSetter(member.name, memberMeta, memberType)
                 propBuilder.setter(setter)
             } else {
-                // No storage offset → fptr path (utility/computed member)
+                // No usable storage offset → fptr path (computed member, or one the engine lays out differently)
                 propBuilder.getter(body.buildMemberGetterViaFptr(member.name, memberType))
                 propBuilder.setter(body.buildMemberSetterViaFptr(member.name, memberType))
             }
