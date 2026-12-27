@@ -113,3 +113,6 @@ bin/
 graphify-out/manifest.json
 graphify-out/cost.json
 graphify-out/cache/
+
+# Godot import cache of the GDScript benchmark reference
+/tools/benchmark/gdscript/.godot/

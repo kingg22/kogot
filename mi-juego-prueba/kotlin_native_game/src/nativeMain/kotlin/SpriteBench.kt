@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, NativeRuntimeApi::class, ExperimentalStdlibApi::class)
 
 import io.github.kingg22.godot.api.annotations.Godot
 import io.github.kingg22.godot.api.builtin.Vector2
@@ -16,16 +16,24 @@ import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.castTo
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.toKString
+import platform.posix.getenv
+import kotlin.native.runtime.GC
+import kotlin.native.runtime.NativeRuntimeApi
 
 private const val FRAME_COUNT = 1_000
 private const val START_FRAME = 100
 private const val SPRITE_COUNT = 20_000
+
+/** `KOGOT_BENCH=1` makes the run unattended: one `KOGOT_BENCH {json}` stdout line, then the tree quits. */
+private val benchMode = getenv("KOGOT_BENCH")?.toKString() == "1"
 
 @Godot class SpriteBench(nativePtr: COpaquePointer) : Node2D(nativePtr) {
     private val frameTimes = DoubleArray(FRAME_COUNT) { 0.0 }
     private var currentFrame = 0
     private var frameIndex = 0
     private var windowSize: Vector2 = Vector2.ZERO
+    private var gcEpochAtStart = 0L
 
     override fun _ready() {
         try {
@@ -69,7 +77,9 @@ private const val SPRITE_COUNT = 20_000
             currentFrame += 1
 
             if (currentFrame >= START_FRAME) {
-                if (frameIndex == FRAME_COUNT) {
+                if (benchMode && frameIndex == 0) gcEpochAtStart = GC.lastGCInfo?.epoch ?: 0L
+                if (benchMode && frameIndex == FRAME_COUNT) reportBenchAndQuit()
+                if (!benchMode && frameIndex == FRAME_COUNT) {
                     for (child: Node in getChildren()) {
                         child.queueFree()
                     }
@@ -92,5 +102,17 @@ private const val SPRITE_COUNT = 20_000
             println("[SpriteBench] === _process failed ===")
             e.printStackTrace()
         }
+    }
+
+    private fun reportBenchAndQuit() {
+        val ms = DoubleArray(FRAME_COUNT) { frameTimes[it] * 1000.0 }
+        val sorted = ms.sortedArray()
+        fun percentile(p: Int) = sorted[(p * sorted.lastIndex + 50) / 100]
+        println(
+            "KOGOT_BENCH {\"mean_ms\":${ms.average()},\"p50_ms\":${percentile(50)},\"p95_ms\":${percentile(95)}," +
+                "\"p99_ms\":${percentile(99)},\"gcs\":${(GC.lastGCInfo?.epoch ?: 0L) - gcEpochAtStart}}",
+        )
+        val tree: SceneTree = Engine.instance.getMainLoop().castTo()
+        tree.quit()
     }
 }

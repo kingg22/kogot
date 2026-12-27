@@ -15,6 +15,9 @@ run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+; A headless Godot pads every frame to low_processor_mode_sleep_usec (6900 us); 0 removes that floor for benchmarks.
+run/low_processor_mode_sleep_usec=0
+
 [display]
 
 window/size/viewport_width=1920

@@ -1,0 +1,63 @@
+# Benchmarking (SpriteBench)
+
+20 000 sprites, 100 warm-up frames, 1 000 measured frames (Godot `delta`). `KOGOT_BENCH=1` prints one
+`KOGOT_BENCH {json}` line and quits. `KOGOT_BENCH_MODE=empty` makes each sprite's `_process` do nothing.
+The GDScript reference lives in `tools/benchmark/gdscript/` (extra mode `none`: sprites without script).
+
+## Running
+
+Build the release library first, one module at a time (the release link needs about 14 GB of heap):
+
+```bash
+./gradlew -Dorg.gradle.jvmargs=-Xmx14g :kotlin-native:api:generated:compileKotlinMacosArm64
+```
+
+```bash
+./gradlew -Dorg.gradle.jvmargs=-Xmx14g :mi-juego-prueba:kotlin_native_game:compileKotlinMacosArm64
+```
+
+```bash
+./gradlew -Dorg.gradle.jvmargs=-Xmx14g -Pkogot.exportLink=true -Pkogot.exportRelease=true :mi-juego-prueba:kotlin_native_game:export:copyKogotBinaryMacosArm64Release
+```
+
+Then, with `GODOT_BIN` set:
+
+```bash
+tools/benchmark/run-bench.sh kotlin full 5
+```
+
+The script never builds. For `kotlin` it temporarily points the `macos.debug` entry of the `.gdextension` at the
+release library (the official Godot binary loads the debug entry) and restores the file on exit.
+
+## Two traps
+
+- A headless Godot pads every frame to `run/low_processor_mode_sleep_usec` (6 900 us). Both projects set it to 0.
+  The 7.4 ms "dispatch floor" of #263 was measured with that padding.
+- Without the manifest swap, a stale debug library is measured.
+
+## Results
+
+Apple M5, official Godot 4.7.2 headless, kogot release, `cms` GC, `main` at c4ef10ae, mean of 5 runs.
+
+| Case | mean ms | p50 | p95 | p99 | GCs |
+|---|---|---|---|---|---|
+| no script (engine only) | 0.001 | 0.001 | 0.001 | 0.001 | 0 |
+| GDScript, empty `_process` | 1.55 | 1.47 | 2.05 | 2.33 | 0 |
+| kogot, empty `_process` | 1.13 | 1.07 | 1.67 | 1.72 | 0 |
+| GDScript, movement | 3.58 | 3.53 | 3.90 | 4.70 | 0 |
+| kogot, movement | 18.27 | 17.30 | 37.51 | 48.32 | 136 |
+| kogot, movement, value-class vector prototype | 3.44 | 3.40 | 3.61 | 4.62 | 23 |
+| kogot, movement, same prototype with a two-field full value class | 3.85 | 3.65 | 4.88 | 7.00 | 57 |
+
+The two-field row replaces the `Long` of the prototype with `value class V2(val x: Float, val y: Float)`
+(`-Xfull-value-classes`, experimental). The flag marks the klib as pre-release, so the generated export project also
+needs `-Xskip-prerelease-check`. Its mean has a larger spread (+-0.38 against +-0.07) and its p99 is noisy (+-5 ms);
+the higher GC count is the stable difference: some of these values are allocated on the heap.
+
+The prototype is `Sprite.kt` / `SpriteBench.kt` from `experiment/spritebench-value-vector2` (6f346638): a
+`value class` over a `Long` for the math and one reused engine `Vector2` per sprite to call the setter. It is
+hand-written in the game, not a change to the generated API, and only covers a two-float vector.
+
+Virtual call dispatch is not the bottleneck: kogot is cheaper than GDScript there (about 56 vs 78 ns per sprite).
+The body of `_process` is: about 17 ms per frame in kogot against 2 ms in GDScript (about 860 vs 100 ns per sprite).
+How that splits between allocations, call marshalling and GC is not measured here.
