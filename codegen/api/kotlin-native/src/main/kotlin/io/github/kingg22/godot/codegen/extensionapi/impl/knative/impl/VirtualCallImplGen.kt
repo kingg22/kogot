@@ -15,6 +15,7 @@ import io.github.kingg22.godot.codegen.impl.safeIdentifier
 import io.github.kingg22.godot.codegen.models.extensionapi.EngineClass
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodArg
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodReturn
+import io.github.kingg22.godot.codegen.types.BYTE_VAR
 import io.github.kingg22.godot.codegen.types.C_OPAQUE_POINTER_VAR
 import io.github.kingg22.godot.codegen.types.GUARD_CALLBACK
 import io.github.kingg22.godot.codegen.types.K_REQUIRE_NOT_NULL
@@ -256,6 +257,14 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
                 }
             }
 
+            arg.type in VALUE_BUILTINS -> addStatement(
+                "val %N = %T.readFrom(%L.%M())",
+                varName,
+                kotlinType,
+                rawArg,
+                cinteropReinterpret,
+            )
+
             ctx.isBuiltin(arg.type) -> addStatement("val %N = %T(%L)", varName, kotlinType, rawArg)
 
             else -> error("Unsupported virtual call argument type: ${arg.type} (resolved: $kotlinType)")
@@ -333,6 +342,12 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
                 addStatement("result.close()")
             }
 
+            returnType in VALUE_BUILTINS -> addStatement(
+                "ret?.%M<%T>()?.let·{·result.writeTo(it)·}",
+                cinteropReinterpret,
+                BYTE_VAR,
+            )
+
             ctx.isBuiltin(returnType) || returnType.startsWith("typedarray::") -> {
                 // buildTrampoline calls the `<name>AsGdStr` sibling whenever returnType == "String", so
                 // `result` is already the GodotString-typed wrapper here — no bridging needed for any builtin.
@@ -393,7 +408,11 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
             // `ctx.isBuiltin` also matches primitive Godot type names ("bool", "int", "float", ...) —
             // those are already handled by the CVar/BOOLEAN branches in buildReturnWrite's `when`, so
             // exclude them here too or they'd get an unused fptr property generated for nothing.
-            if (returnType == "Variant" || !ctx.isBuiltin(returnType)) return@filter false
+            if (returnType == "Variant" || returnType in VALUE_BUILTINS ||
+                !ctx.isBuiltin(returnType)
+            ) {
+                return@filter false
+            }
             val kotlinType = typeResolver.resolve(rv)
             primitiveKotlinToCVar(kotlinType) == null && kotlinType != BOOLEAN
         }

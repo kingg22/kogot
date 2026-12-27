@@ -76,7 +76,8 @@ class NativeStructureLayoutTest {
 
     @Test
     fun `every getter and setter reads and writes at the offset of its field`() {
-        val storageOffset = Regex("""storage,\s*([\d_]+)""")
+        // A primitive is accessed as `(storage, offset)`, a value builtin through `storage.plus(offset)`.
+        val storageOffset = Regex("""storage(?:,|\.(?:kotlinx\.cinterop\.)?plus\()\s*([\d_]+)""")
 
         val wrong = expected.flatMap { (name, layout) ->
             val fields = generated.getValue(name).propertySpecs.filter { it.name != "storage" }

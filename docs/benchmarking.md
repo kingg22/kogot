@@ -61,3 +61,21 @@ hand-written in the game, not a change to the generated API, and only covers a t
 Virtual call dispatch is not the bottleneck: kogot is cheaper than GDScript there (about 56 vs 78 ns per sprite).
 The body of `_process` is: about 17 ms per frame in kogot against 2 ms in GDScript (about 860 vs 100 ns per sprite).
 How that splits between allocations, call marshalling and GC is not measured here.
+
+## `Vector2` generated as a value class
+
+2026-12-27, same machine and Godot, `experiment/vector2-value-class`, mean of 5 runs. The generated `Vector2` is a
+`value class` over a `Long` with its math in Kotlin; `Sprite.kt` is unchanged ordinary code
+(`pos += Vector2(cos(angle), sin(angle)) * speed * delta; position = pos`).
+
+| Case | mean ms | p50 | p95 | p99 | GCs |
+|---|---|---|---|---|---|
+| no script (engine only) | 0.00 | 0.00 | 0.00 | 0.00 | 0 |
+| GDScript, empty `_process` | 1.41 | 1.39 | 1.49 | 1.49 | 0 |
+| kogot, empty `_process` | 0.95 | 0.95 | 0.98 | 1.01 | 0 |
+| GDScript, movement | 3.50 | 3.50 | 3.58 | 3.63 | 0 |
+| kogot, movement, generated value class | 3.52 | 3.51 | 3.68 | 3.70 | 27 |
+
+`main` was not rebuilt that day; its 18.27 ms above comes from the earlier run, with GDScript then at 3.58.
+
+Only `Vector2` changed. Code that works with `Vector3`, `Color`, `Transform2D` or any other builtin still allocates.

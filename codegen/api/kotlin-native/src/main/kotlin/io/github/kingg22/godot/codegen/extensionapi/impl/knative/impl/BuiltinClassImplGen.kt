@@ -2,6 +2,7 @@ package io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl
 
 import com.squareup.kotlinpoet.*
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.joinToCode
 import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.TypeResolver
 import io.github.kingg22.godot.codegen.impl.buildLazyBlock
@@ -484,44 +485,51 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
             }
 
             // ── Operator evaluator fptrs ──────────────────────────────────────────────
-            builtinClass.raw.operators
-                .forEach { op ->
-                    if (op.name == "!=") return@forEach // != derived from equals; Kotlin never calls this fptr
-                    if (op.name == "==" && op.rightType == "Variant") return@forEach // == requires the other fptr
-                    val variantOp = methodImplGen.godotOpToVariantOp(op.name) ?: return@forEach
-                    val rightVariantType = variantTypeConst(op.rightType) ?: "GDEXTENSION_VARIANT_TYPE_NIL"
-                    add(
-                        PropertySpec
-                            .builder(
-                                methodImplGen.operatorFptrName(op),
-                                implPackageRegistry.classNameForOrDefault("GDExtensionPtrOperatorEvaluator"),
-                                KModifier.PRIVATE,
-                            )
-                            .delegate(
-                                buildLazyBlock {
-                                    addStatement("%T", variantBinding)
-                                    withIndent {
-                                        addStatement(".getPtrOperatorEvaluatorRaw(")
-                                        withIndent {
-                                            addStatement("%N,", variantOp)
-                                            addStatement("%N,", variantType)
-                                            addStatement("%N,", rightVariantType)
-                                        }
-                                        addStatement(")")
-                                    }
-                                    withIndent {
-                                        addStatement(
-                                            "?: error(%S)",
-                                            "Missing operator evaluator (${builtinClass.name})${op.name}(${op.rightType.orEmpty()})",
-                                        )
-                                    }
-                                },
-                            )
-                            .build(),
-                    )
-                }
+            addAll(buildOperatorFptrProperties(builtinClass.name, builtinClass.raw.operators))
         }
     }
+
+    /** The file scoped lazy evaluator pointers of [operators] of the builtin [className]. */
+    fun buildOperatorFptrProperties(className: String, operators: List<BuiltinClass.Operator>): List<PropertySpec> =
+        buildList {
+            val variantType = variantTypeConst(className) ?: error("Unknown variant type: $className")
+            val variantBinding = implPackageRegistry.classNameForOrDefault("VariantBinding")
+            operators.forEach { op ->
+                if (op.name == "!=") return@forEach // != derived from equals; Kotlin never calls this fptr
+                if (op.name == "==" && op.rightType == "Variant") return@forEach // == requires the other fptr
+                val variantOp = methodImplGen.godotOpToVariantOp(op.name) ?: return@forEach
+                val rightVariantType = variantTypeConst(op.rightType) ?: "GDEXTENSION_VARIANT_TYPE_NIL"
+                add(
+                    PropertySpec
+                        .builder(
+                            methodImplGen.operatorFptrName(op),
+                            implPackageRegistry.classNameForOrDefault("GDExtensionPtrOperatorEvaluator"),
+                            KModifier.PRIVATE,
+                        )
+                        .delegate(
+                            buildLazyBlock {
+                                addStatement("%T", variantBinding)
+                                withIndent {
+                                    addStatement(".getPtrOperatorEvaluatorRaw(")
+                                    withIndent {
+                                        addStatement("%N,", variantOp)
+                                        addStatement("%N,", variantType)
+                                        addStatement("%N,", rightVariantType)
+                                    }
+                                    addStatement(")")
+                                }
+                                withIndent {
+                                    addStatement(
+                                        "?: error(%S)",
+                                        "Missing operator evaluator ($className)${op.name}(${op.rightType.orEmpty()})",
+                                    )
+                                }
+                            },
+                        )
+                        .build(),
+                )
+            }
+        }
 
     // ── Member getters/setters via fptr (utility members) ─────────────────────
 
@@ -536,13 +544,21 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
      * For primitive types, allocates a stack CVar to receive the value.
      * For builtin class types, constructs a new instance and uses its rawPtr as output.
      */
+    context(_: Context)
     fun buildMemberGetterViaFptr(memberName: String, memberType: TypeName): FunSpec {
         val safeName = safeIdentifier(memberName)
         val fptrVal = "memberGetterFptr_$safeName"
         val getter = FunSpec.getterBuilder()
 
         val cVarType = primitiveKotlinToCVar(memberType)
-        if (cVarType != null) {
+        val valueName = valueBuiltinName(memberType)
+        if (valueName != null) {
+            getter.beginControlFlow("return %M", memScoped)
+                .addStatement("val buf = %L", valueBuiltinBuffer(valueName))
+                .addStatement("%L.%M(rawPtr, buf)", fptrVal, cinteropInvoke)
+                .addStatement("%T.readFrom(buf)", memberType)
+            getter.endControlFlow()
+        } else if (cVarType != null) {
             // Primitive: alloc stack var, invoke, read value
             getter.beginControlFlow("%M", memScoped)
                 .addStatement("val buf = %M<%T>()", cinteropAlloc, cVarType)
@@ -592,6 +608,10 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
                 )
                 .addStatement("%L.%M(rawPtr, buf.%M)", fptrVal, cinteropInvoke, cinteropPtr)
             setter.endControlFlow()
+        } else if (valueBuiltinName(memberType) != null) {
+            setter.beginControlFlow("%M", memScoped)
+                .addStatement("%L.%M(rawPtr, value.allocIn(this))", fptrVal, cinteropInvoke)
+            setter.endControlFlow()
         } else {
             setter.addStatement("%L.%M(rawPtr, value.rawPtr)", fptrVal, cinteropInvoke)
         }
@@ -617,6 +637,110 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
 
     context(_: Context)
     fun buildStaticStringConverters() = methodImplGen.buildStaticFromString()
+
+    // ── Value builtin codec (see [VALUE_BUILTINS]) ────────────────────────────
+
+    /** `writeTo(target)`: writes this value into a buffer with the engine's layout. */
+    context(_: Context)
+    fun buildValueWriter(builtinClass: ResolvedBuiltinClass, valueClass: Boolean = false): FunSpec = FunSpec
+        .builder("writeTo")
+        .addModifiers(KModifier.INTERNAL)
+        .addKdoc("Writes this value into [target], which has the engine's layout for this type.")
+        .addParameter("target", C_POINTER.parameterizedBy(BYTE_VAR))
+        .apply {
+            forEachStoredMember(builtinClass) { member, getter, setter ->
+                if (valueClass) {
+                    addStatement("%M(target, OFFSET_%L, %N)", setter, member, member.lowercase())
+                } else {
+                    addStatement("%M(target, OFFSET_%L, %M(storage, OFFSET_%L))", setter, member, getter, member)
+                }
+            }
+        }
+        .build()
+
+    /** `readFrom(source)`: a new value copied out of a buffer with the engine's layout. */
+    context(context: Context)
+    fun buildValueReader(builtinClass: ResolvedBuiltinClass, valueClass: Boolean = false): FunSpec {
+        val type = context.classNameForOrDefault(builtinClass.name)
+        return FunSpec
+            .builder("readFrom")
+            .addModifiers(KModifier.INTERNAL)
+            .addKdoc("Copies a value out of [source], which has the engine's layout for this type.")
+            .addParameter("source", C_POINTER.parameterizedBy(BYTE_VAR))
+            .returns(type)
+            .apply {
+                if (valueClass) {
+                    // The members are in the order of the constructor that takes them.
+                    val components = mutableListOf<CodeBlock>()
+                    forEachStoredMember(builtinClass) { member, getter, _ ->
+                        components += CodeBlock.of("%M(source, OFFSET_%L)", getter, member)
+                    }
+                    addStatement("return %T(%L)", type, components.joinToCode())
+                } else {
+                    addStatement("val result = %T(null)", type)
+                    forEachStoredMember(builtinClass) { member, getter, setter ->
+                        addStatement(
+                            "%M(result.storage, OFFSET_%L, %M(source, OFFSET_%L))",
+                            setter,
+                            member,
+                            getter,
+                            member,
+                        )
+                    }
+                    addStatement("return result")
+                }
+            }
+            .build()
+    }
+
+    /** `allocIn(scope)`: a copy of this value in the engine's layout, for calls that take its pointer. */
+    context(ctx: Context)
+    fun buildValueAllocator(builtinClass: ResolvedBuiltinClass): FunSpec = FunSpec
+        .builder("allocIn")
+        .addModifiers(KModifier.INTERNAL)
+        .addKdoc("A copy of this value in [scope], with the engine's layout.")
+        .addParameter("scope", ClassName("kotlinx.cinterop", "NativePlacement"))
+        .returns(C_POINTER.parameterizedBy(BYTE_VAR))
+        .addStatement("val buffer = scope.%L", valueBuiltinBuffer(builtinClass.name))
+        .addStatement("writeTo(buffer)")
+        .addStatement("return buffer")
+        .build()
+
+    /** The evaluator of an operator of a value class that is still computed by the engine. */
+    context(ctx: Context)
+    fun buildValueEngineOperator(operator: BuiltinClass.Operator, returnsBoolean: Boolean): CodeBlock = buildCodeBlock {
+        val right = operator.rightType ?: error("Unary operator without a Kotlin body: ${operator.name}")
+        val evaluator = methodImplGen.operatorFptrName(operator)
+        beginControlFlow("return %M", memScoped)
+        val rightPointer = if (right in VALUE_BUILTINS) "other.allocIn(this)" else "other.rawPtr"
+        if (returnsBoolean) {
+            addStatement("val retPtr = %M()", implPackageRegistry.memberNameForOrDefault("allocGdBool"))
+            addStatement("%N.%M(allocIn(this), %L, retPtr)", evaluator, cinteropInvoke, rightPointer)
+            addStatement("retPtr.%M()", implPackageRegistry.memberNameForOrDefault("readGdBool"))
+        } else {
+            addStatement("val retPtr = %L", valueBuiltinBuffer(operator.returnType))
+            addStatement("%N.%M(allocIn(this), %L, retPtr)", evaluator, cinteropInvoke, rightPointer)
+            addStatement("%T.readFrom(retPtr)", ctx.classNameForOrDefault(operator.returnType))
+        }
+        endControlFlow()
+    }
+
+    private fun forEachStoredMember(
+        builtinClass: ResolvedBuiltinClass,
+        action: (offsetName: String, getter: MemberName, setter: MemberName) -> Unit,
+    ) {
+        val layout = builtinClass.layout ?: error("Missing layout for value builtin '${builtinClass.name}'")
+        layout.memberOffsets.keys.forEach { member ->
+            val meta = layout.memberMeta[member] ?: error("Missing meta for ${builtinClass.name}.$member")
+            val (getter, _) = metaToStorageInfo(meta, "get") ?: error("Compound member ${builtinClass.name}.$member")
+            val (setter, _) = metaToStorageInfo(meta, "set") ?: error("Compound member ${builtinClass.name}.$member")
+            action(
+                member.uppercase(),
+                implPackageRegistry.memberNameForOrDefault(getter),
+                implPackageRegistry.memberNameForOrDefault(setter),
+            )
+        }
+    }
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
@@ -735,6 +859,8 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
                         CodeBlock.ofStatement("%N.%M,", varName, cinteropPtr)
                     }
 
+                    arg.type in VALUE_BUILTINS -> CodeBlock.ofStatement("%N.allocIn(this),", kotlinName)
+
                     else -> CodeBlock.ofStatement("%N.rawPtr,", kotlinName)
                 }
             }
@@ -840,6 +966,12 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
     private fun buildMemberGetterViaOffset(memberName: String, godotType: String, memberType: TypeName): FunSpec {
         val offsetConst = "OFFSET_${memberName.uppercase()}"
         val subSize = resolveSubtypeSize(godotType)
+        if (godotType in VALUE_BUILTINS) {
+            return FunSpec
+                .getterBuilder()
+                .addStatement("return %T.readFrom(storage.%M(%L)!!)", memberType, cinteropPointerPlus, offsetConst)
+                .build()
+        }
         return FunSpec
             .getterBuilder()
             .addStatement("val result = %T()", memberType)
@@ -857,6 +989,13 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
     private fun buildMemberSetterViaOffset(memberName: String, godotType: String, memberType: TypeName): FunSpec {
         val offsetConst = "OFFSET_${memberName.uppercase()}"
         val subSize = resolveSubtypeSize(godotType)
+        if (godotType in VALUE_BUILTINS) {
+            return FunSpec
+                .setterBuilder()
+                .addParameter("value", memberType)
+                .addStatement("value.writeTo(storage.%M(%L)!!)", cinteropPointerPlus, offsetConst)
+                .build()
+        }
         return FunSpec
             .setterBuilder()
             .addParameter("value", memberType)

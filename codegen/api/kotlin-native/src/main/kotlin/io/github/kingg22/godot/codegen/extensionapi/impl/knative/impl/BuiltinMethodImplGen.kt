@@ -156,6 +156,8 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
 
             op.returnType == "int" -> addStatement("val retPtr = %M<%T>()", cinteropAlloc, LONG_VAR)
 
+            op.returnType in VALUE_BUILTINS -> addStatement("val retPtr = %L", valueBuiltinBuffer(op.returnType))
+
             ctx.isBuiltin(op.returnType) -> addStatement(
                 "val retPtr = %T()",
                 ctx.classNameForOrDefault(op.returnType.renameGodotClass()),
@@ -200,7 +202,7 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
 
             else -> {
                 pRightNeedsPtr = false
-                pRightLiteral = "other.rawPtr"
+                pRightLiteral = if (op.rightType in VALUE_BUILTINS) "other.allocIn(this)" else "other.rawPtr"
             }
         }
 
@@ -216,6 +218,11 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
 
             op.returnType == "float" || op.returnType == "double" || op.returnType == "int" -> {
                 rReturnNeedsPtr = true
+                rReturnLiteral = "retPtr"
+            }
+
+            op.returnType in VALUE_BUILTINS -> {
+                rReturnNeedsPtr = false
                 rReturnLiteral = "retPtr"
             }
 
@@ -281,6 +288,11 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
             op.returnType == "float" || op.returnType == "double" || op.returnType == "int" -> addStatement(
                 "return retPtr.%M",
                 cinteropValue,
+            )
+
+            op.returnType in VALUE_BUILTINS -> addStatement(
+                "return %T.readFrom(retPtr)",
+                ctx.classNameForOrDefault(op.returnType),
             )
 
             ctx.isBuiltin(op.returnType) -> addStatement("return retPtr")

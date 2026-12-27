@@ -108,6 +108,11 @@ fun buildArgAlloc(
     val cVarType = primitiveKotlinToCVar(kotlinType)
     return buildCodeBlock {
         when {
+            arg.type in VALUE_BUILTINS -> {
+                addStatement("val %N = %L", varName, valueBuiltinBuffer(arg.type))
+                addStatement("%N.writeTo(%N)", name, varName)
+            }
+
             kotlinType == BOOLEAN -> addStatement(
                 "val %N = %M(%N)",
                 varName,
@@ -156,6 +161,8 @@ fun argPointerExpression(
     val cVarType = primitiveKotlinToCVar(kotlinType)
 
     return when {
+        arg.type in VALUE_BUILTINS -> CodeBlock.ofStatement("%N,", varName)
+
         kotlinType == BOOLEAN -> CodeBlock.ofStatement("%L,", varName)
 
         kotlinType == COPAQUE_POINTER ||
@@ -232,6 +239,8 @@ fun buildReturnAlloc(
 
     return buildCodeBlock {
         when {
+            returnType in VALUE_BUILTINS -> addStatement("val retPtr = %L", valueBuiltinBuffer(returnType))
+
             kotlinType == BOOLEAN -> addStatement(
                 "val retPtr = %M()",
                 implPackageRegistry.memberNameForOrDefault("allocGdBool"),
@@ -310,6 +319,8 @@ fun buildReturnRead(
     val preAppendReturn = if (setterMode) "" else "return "
 
     return when {
+        returnType in VALUE_BUILTINS -> CodeBlock.ofStatement("$preAppendReturn%T.readFrom(retPtr)", kotlinType)
+
         kotlinType == BOOLEAN -> CodeBlock.ofStatement(
             "${preAppendReturn}retPtr.%M()",
             implPackageRegistry.memberNameForOrDefault("readGdBool"),
@@ -545,6 +556,9 @@ fun returnArgExpression(returnType: String?, kotlinType: TypeName, forBuiltinInv
         kotlinType == BOOLEAN ->
             // bool: passes GdBool instance directly (not pointer). Value read via readGdBool().
             ReturnArgInfo(CodeBlock.of("retPtr"), needsPtrInInvoke = false)
+
+        // A value builtin's return buffer is already the destination pointer.
+        returnType in VALUE_BUILTINS -> ReturnArgInfo(CodeBlock.of("retPtr"), needsPtrInInvoke = false)
 
         isBuiltinReturn -> ReturnArgInfo(CodeBlock.of("retPtr.rawPtr"), needsPtrInInvoke = false)
 

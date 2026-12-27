@@ -250,14 +250,18 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
         variantTypes.raw.values.forEach { enumValue ->
             val (valueType, subclassName) = resolveTypeNameAndName(enumValue) ?: return@forEach
 
-            classBuilder.addFunction(
-                FunSpec
-                    .constructorBuilder()
-                    .addParameter("value", valueType)
-                    .callThisConstructor()
-                    .addStatement("fromTypeFptr_%L.%M(rawPtr, value.rawPtr)", subclassName, cinteropInvoke)
-                    .build(),
-            )
+            val constructor = FunSpec
+                .constructorBuilder()
+                .addParameter("value", valueType)
+                .callThisConstructor()
+            if (valueBuiltinName(valueType) != null) {
+                constructor.beginControlFlow("%M", memScoped)
+                    .addStatement("fromTypeFptr_%L.%M(rawPtr, value.allocIn(this))", subclassName, cinteropInvoke)
+                    .endControlFlow()
+            } else {
+                constructor.addStatement("fromTypeFptr_%L.%M(rawPtr, value.rawPtr)", subclassName, cinteropInvoke)
+            }
+            classBuilder.addFunction(constructor.build())
         }
     }
 
@@ -1018,6 +1022,7 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
      * Builds `asXOrNull/asX` for builtin wrapper types (GodotString, Vector2, Color, etc.).
      * The extraction allocates a new Kotlin wrapper and calls the to-type fptr into it.
      */
+    context(_: Context)
     private fun buildWrapperExtractor(
         subclassName: String,
         variantTypeClass: ClassName,
@@ -1027,6 +1032,7 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
         val orNullName = "to${pascalName}OrNull"
         val forcedName = "to$pascalName"
 
+        val valueName = valueBuiltinName(valueType)
         val orNullFun = FunSpec
             .builder(orNullName)
             .returns(valueType.copy(nullable = true))
@@ -1039,9 +1045,19 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
                 CodeBlock
                     .builder()
                     .addStatement("if (getType() != %T.%L) return null", variantTypeClass, subclassName)
-                    .addStatement("val result = %T()", valueType)
-                    .addStatement("toTypeFptr_%L.%M(result.rawPtr, rawPtr)", subclassName, cinteropInvoke)
-                    .addStatement("return result")
+                    .apply {
+                        if (valueName != null) {
+                            beginControlFlow("return %M", memScoped)
+                            addStatement("val result = %L", valueBuiltinBuffer(valueName))
+                            addStatement("toTypeFptr_%L.%M(result, rawPtr)", subclassName, cinteropInvoke)
+                            addStatement("%T.readFrom(result)", valueType)
+                            endControlFlow()
+                        } else {
+                            addStatement("val result = %T()", valueType)
+                            addStatement("toTypeFptr_%L.%M(result.rawPtr, rawPtr)", subclassName, cinteropInvoke)
+                            addStatement("return result")
+                        }
+                    }
                     .build(),
             )
             .build()

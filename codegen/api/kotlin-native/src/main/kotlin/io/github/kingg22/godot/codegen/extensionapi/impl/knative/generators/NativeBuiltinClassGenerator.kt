@@ -18,6 +18,7 @@ import com.squareup.kotlinpoet.joinToCode
 import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.TypeResolver
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.BuiltinClassImplGen
+import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.VALUE_BUILTINS
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.buildLayoutConstants
 import io.github.kingg22.godot.codegen.extensionapi.resolver.addKdocIfPresent
 import io.github.kingg22.godot.codegen.extensionapi.resolver.experimentalApiAnnotation
@@ -56,6 +57,7 @@ class NativeBuiltinClassGenerator(
     private val typeAliasGenerator: TypeAliasGenerator,
 ) {
     private val logger = logger()
+    private val valueClasses = ValueClassGenerator(typeResolver, body, defaultValueGenerator, methodGen, enumGenerator)
 
     companion object {
         /**
@@ -143,7 +145,13 @@ class NativeBuiltinClassGenerator(
             typeAliasGenerator.generateTypeAliasSpec(builtinClass.raw)?.let { addTypeAlias(it) }
             addType(spec)
             addFunctions(buildCollectionFactories(builtinClass, spec.name!!, genericConfig))
-            addProperties(body.buildTopLevelFptrProperties(builtinClass, utilMembers))
+            addProperties(
+                if (valueClasses.handles(builtinClass)) {
+                    valueClasses.fptrProperties(builtinClass)
+                } else {
+                    body.buildTopLevelFptrProperties(builtinClass, utilMembers)
+                },
+            )
         }
     }
 
@@ -206,6 +214,7 @@ class NativeBuiltinClassGenerator(
     fun generate(builtinClass: ResolvedBuiltinClass): TypeSpec? {
         val raw = builtinClass.raw
         if (builtinClass.name.lowercase() in SKIPPED_TYPES) return null
+        if (valueClasses.handles(builtinClass)) return valueClasses.generate(builtinClass)
         val requiresGenerics = genericInterceptor.requiresGenerics(raw)
 
         val kotlinName = builtinClass.name.renameGodotClass(requiresGenerics)
@@ -325,6 +334,10 @@ class NativeBuiltinClassGenerator(
         classBuilder.addFunctions(methodSpecs)
 
         if (isString) classBuilder.addFunctions(body.buildToKStringConverters())
+        if (builtinClass.name in VALUE_BUILTINS) {
+            classBuilder.addFunction(body.buildValueWriter(builtinClass))
+            classBuilder.addFunction(body.buildValueAllocator(builtinClass))
+        }
 
         // ── Companion object (constants + static methods + layout offsets) ─────
         val companionBuilder = TypeSpec.companionObjectBuilder()
@@ -366,6 +379,8 @@ class NativeBuiltinClassGenerator(
             )
         }
         companionBuilder.addFunctions(staticMethodSpecs)
+
+        if (builtinClass.name in VALUE_BUILTINS) companionBuilder.addFunction(body.buildValueReader(builtinClass))
 
         if (isString) companionBuilder.addFunctions(body.buildStaticStringConverters())
 

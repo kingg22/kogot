@@ -76,6 +76,12 @@ class KNativeImplGen {
                 .build()
 
         // ── builtin class — memcpy into a fresh default instance ──────
+        is FieldKind.Builtin if valueBuiltinName(kind.kotlinType) != null ->
+            FunSpec
+                .getterBuilder()
+                .addStatement("return %T.readFrom(storage.%M(%L)!!)", kind.kotlinType, cinteropPointerPlus, offsetBytes)
+                .build()
+
         is FieldKind.Builtin ->
             FunSpec
                 .getterBuilder()
@@ -165,6 +171,13 @@ class KNativeImplGen {
                 .build()
 
         // ── builtin class — memcpy from value.rawPtr into struct ──────
+        is FieldKind.Builtin if valueBuiltinName(kind.kotlinType) != null ->
+            FunSpec
+                .setterBuilder()
+                .addParameter("value", publicType)
+                .addStatement("value.writeTo(storage.%M(%L)!!)", cinteropPointerPlus, offsetBytes)
+                .build()
+
         is FieldKind.Builtin ->
             FunSpec
                 .setterBuilder()
