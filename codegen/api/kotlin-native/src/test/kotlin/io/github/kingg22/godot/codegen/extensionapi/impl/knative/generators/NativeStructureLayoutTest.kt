@@ -1,5 +1,3 @@
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-
 package io.github.kingg22.godot.codegen.extensionapi.impl.knative.generators
 
 import com.squareup.kotlinpoet.TypeSpec
@@ -8,24 +6,20 @@ import io.github.kingg22.godot.codegen.extensionapi.impl.knative.KotlinNativeTyp
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.ImplementationPackageRegistry
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.KNativeImplGen
 import io.github.kingg22.godot.codegen.extensionapi.impl.noop.NoOpPackageRegistry
+import io.github.kingg22.godot.codegen.impl.extensionapi.loadExtensionApi
+import io.github.kingg22.godot.codegen.impl.extensionapi.loadExtensionInterface
 import io.github.kingg22.godot.codegen.models.config.BuildConfiguration
 import io.github.kingg22.godot.codegen.models.config.CodegenOptions
-import io.github.kingg22.godot.codegen.models.extensionapi.ExtensionApi
 import io.github.kingg22.godot.codegen.models.extensioninterface.GDExtensionInterface
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 /**
  * Native structures are read straight out of engine memory, so every offset has to be the one the C++ compiler uses.
  * The expected values come from `offsetof` on mirrors of the engine structs, built with `clang++` and `real_t = float`.
  */
 class NativeStructureLayoutTest {
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** Expected `size`, `align` and field offsets of each structure in a `float_64` build. */
     private val expected = mapOf(
         "CaretInfo" to Layout(40, 4, 0, 16, 32, 36),
@@ -45,12 +39,9 @@ class NativeStructureLayoutTest {
     private class Layout(val size: Int, val align: Int, vararg val offsets: Int)
 
     private val generated: Map<String, TypeSpec> by lazy {
-        val root = File("../../../godot-version/v4_7_2")
-        val api = root.resolve("extension_api.json").inputStream().use { json.decodeFromStream<ExtensionApi>(it) }
-        val gdInterface = root.resolve("gdextension_interface.json").inputStream()
-            .use { json.decodeFromStream<GDExtensionInterface>(it) }
+        val gdInterface = loadExtensionInterface()
         val context = Context.buildFromApi(
-            api = api,
+            api = loadExtensionApi(),
             rootPackage = "test",
             packageRegistryFactory = { _, _ -> NoOpPackageRegistry("test") },
             options = CodegenOptions(buildConfiguration = BuildConfiguration.FLOAT_64),

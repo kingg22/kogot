@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.library.conventions)
     alias(libs.plugins.kotlin.styles.conventions)
     alias(libs.plugins.kotlin.serialization)
+    `java-test-fixtures`
 }
 
 kotlin {

@@ -20,7 +20,7 @@ private fun godotVersionRoot(godotVersion: String): Path {
         ?: error(
             "System property 'kogot.repo.root' not set. " +
                 "Add systemProperty(\"kogot.repo.root\", rootProject.projectDir.absolutePath) " +
-                "to the test task in codegen/build.gradle.kts",
+                "to the test task in the build.gradle.kts of the module",
         )
     return Path(repoRoot, "godot-version", godotVersion)
 }
