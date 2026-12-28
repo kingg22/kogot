@@ -345,10 +345,12 @@ class GodotBindingGenerator(
             .withIndent {
                 beginControlFlow("?: run")
                     .addStatement(
-                        "rError.%M(%T.%N, 0)",
+                        "rError.%M(%T.%N, 0, %T.%L.value.toInt())",
                         CallErrorWritePtr,
                         GDExtensionCallErrorType,
                         "GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT",
+                        VARIANT_TYPE_CLASS_NAME,
+                        variantType,
                     )
                     .addStatement("return@%M", STATIC_C_FUNCTION)
                 endControlFlow()
@@ -439,11 +441,13 @@ class GodotBindingGenerator(
                 .addStatement("val rawArg$index = args.%M(${index}L)", CINTEROP_GET)
                 .beginControlFlow("if (rawArg$index == null)")
                 .addStatement(
-                    "rError.%M(%T.%N, %L)",
+                    "rError.%M(%T.%N, %L, %T.%L.value.toInt())",
                     CallErrorWritePtr,
                     GDExtensionCallErrorType,
                     "GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT",
                     index,
+                    VARIANT_TYPE_CLASS_NAME,
+                    variantType,
                 )
                 .addStatement("return@%M", STATIC_C_FUNCTION)
                 .endControlFlow()
@@ -457,11 +461,13 @@ class GodotBindingGenerator(
                 .withIndent {
                     beginControlFlow("?: run")
                         .addStatement(
-                            "rError.%M(%T.%N, %L)",
+                            "rError.%M(%T.%N, %L, %T.%L.value.toInt())",
                             CallErrorWritePtr,
                             GDExtensionCallErrorType,
                             "GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT",
                             index,
+                            VARIANT_TYPE_CLASS_NAME,
+                            variantType,
                         )
                         .addStatement("return@%M", STATIC_C_FUNCTION)
                     endControlFlow()

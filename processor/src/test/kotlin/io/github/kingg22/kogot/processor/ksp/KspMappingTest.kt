@@ -85,6 +85,8 @@ class KspMappingTest {
             contains("className = \"Enemy\"")
             contains("returnClassName = \"Sprite2D\"")
             contains("returnClassName = \"Enemy\"")
+            // The engine names the expected type in its error message.
+            contains("Variant.Type.OBJECT.value.toInt()")
         }
     }
 
