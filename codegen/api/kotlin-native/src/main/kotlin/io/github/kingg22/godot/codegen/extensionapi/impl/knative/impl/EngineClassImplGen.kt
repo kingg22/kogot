@@ -20,6 +20,7 @@ import io.github.kingg22.godot.codegen.types.CONSTRUCTOR_CHAIN
 import io.github.kingg22.godot.codegen.types.CONSTRUCT_ENGINE_OBJECT
 import io.github.kingg22.godot.codegen.types.COPAQUE_POINTER
 import io.github.kingg22.godot.codegen.types.FINISH_CONSTRUCTION
+import io.github.kingg22.godot.codegen.types.INTERNAL_BINDING
 import io.github.kingg22.godot.codegen.types.KOTLIN_NATIVE_CLEANER
 
 /**
@@ -229,6 +230,7 @@ class EngineClassImplGen {
             .addProperty(
                 PropertySpec
                     .builder("rawPtr", COPAQUE_POINTER, KModifier.OVERRIDE)
+                    .addAnnotation(INTERNAL_BINDING)
                     .getter(
                         FunSpec
                             .getterBuilder()

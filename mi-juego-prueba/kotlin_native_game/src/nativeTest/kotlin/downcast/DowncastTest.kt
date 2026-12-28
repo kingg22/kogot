@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
+@file:OptIn(InternalBinding::class, ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
 
 package io.github.kingg22.godot.test.downcast
 
@@ -26,6 +26,7 @@ import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.castTo
 import io.github.kingg22.godot.castToOrNull
 import io.github.kingg22.godot.internal.binding.BindingProcAddressHolder
+import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ObjectBinding
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test

@@ -1,3 +1,5 @@
+@file:OptIn(InternalBinding::class)
+
 package io.github.kingg22.godot
 
 import io.github.kingg22.godot.api.core.GodotObject

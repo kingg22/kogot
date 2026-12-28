@@ -1,10 +1,11 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(InternalBinding::class, ExperimentalForeignApi::class)
 
 package io.github.kingg22.godot.test.inheritance
 
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.RefCounted
 import io.github.kingg22.godot.api.singleton.ClassDB
+import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ObjectBinding
 import io.github.kingg22.godot.test.assertKnownBug
 import kotlinx.cinterop.ExperimentalForeignApi

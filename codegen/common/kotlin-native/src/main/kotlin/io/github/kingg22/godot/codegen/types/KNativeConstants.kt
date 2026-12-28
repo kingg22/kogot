@@ -78,6 +78,8 @@ val ADOPT_CONSTRUCTED_REFERENCE = MemberName("io.github.kingg22.godot.internal.b
 val CONSTRUCTION_CONTEXT = ClassName("io.github.kingg22.godot.internal.binding", "ConstructionContext")
 
 /** The only parameter of the constructors that engine classes chain through (#269). */
+val INTERNAL_BINDING = ClassName("io.github.kingg22.godot.internal.binding", "InternalBinding")
+val KOTLIN_CLASSES = ClassName("io.github.kingg22.godot.internal.binding", "KotlinClasses")
 val CONSTRUCTOR_CHAIN = ClassName("io.github.kingg22.godot.internal.binding", "ConstructorChain")
 
 /** Wraps the body of every generated `staticCFunction` so no Kotlin exception crosses the C boundary (issue #113). */

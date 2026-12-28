@@ -10,6 +10,7 @@ import io.github.kingg22.godot.codegen.impl.screamingToPascalCase
 import io.github.kingg22.godot.codegen.models.extensionapi.EnumConstant
 import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedEnum
 import io.github.kingg22.godot.codegen.types.*
+import io.github.kingg22.godot.codegen.types.INTERNAL_BINDING
 
 /**
  * Native implementation generator for the `Variant` class.
@@ -89,6 +90,7 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
         classBuilder.addProperty(
             PropertySpec
                 .builder("rawPtr", COPAQUE_POINTER, KModifier.OVERRIDE)
+                .addAnnotation(INTERNAL_BINDING)
                 .getter(FunSpec.getterBuilder().addStatement("return %N", storageProp).build())
                 .build(),
         )

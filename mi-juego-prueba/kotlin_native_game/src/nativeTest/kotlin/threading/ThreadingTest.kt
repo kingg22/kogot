@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
+@file:OptIn(InternalBinding::class, ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
 
 package io.github.kingg22.godot.test.threading
 
 import io.github.kingg22.godot.api.ExperimentalGodotKotlin
 import io.github.kingg22.godot.api.core.refcounted.Resource
+import io.github.kingg22.godot.internal.binding.InternalBinding
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

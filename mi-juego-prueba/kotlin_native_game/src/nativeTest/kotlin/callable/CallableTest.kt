@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
+@file:OptIn(InternalBinding::class, ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
 
 package io.github.kingg22.godot.test.callable
 
@@ -11,6 +11,7 @@ import io.github.kingg22.godot.api.builtin.getValue
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.binding.instantiate
+import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ObjectBinding
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test

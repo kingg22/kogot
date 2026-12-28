@@ -13,6 +13,7 @@ import io.github.kingg22.godot.codegen.models.extensionapi.MethodArg
 import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedBuiltinClass
 import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedBuiltinConstructor
 import io.github.kingg22.godot.codegen.types.*
+import io.github.kingg22.godot.codegen.types.INTERNAL_BINDING
 
 // ── Named constants ────────────────────────────────────────────────────────────
 private const val VARIANT_TYPE_STRING = "GDEXTENSION_VARIANT_TYPE_STRING"
@@ -204,6 +205,7 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
             .addProperty(
                 PropertySpec
                     .builder("rawPtr", COPAQUE_POINTER, KModifier.OVERRIDE)
+                    .addAnnotation(INTERNAL_BINDING)
                     .getter(FunSpec.getterBuilder().addStatement("return %N", storageProperty).build())
                     .build(),
             )

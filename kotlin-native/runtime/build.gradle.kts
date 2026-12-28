@@ -23,6 +23,8 @@ kotlin {
     dependencies {
         implementation(libs.jetbrains.annotations)
         api(projects.kotlinNative.ffi)
+        // GodotNative and the InternalBinding opt-in marker
+        api(projects.kotlinNative.api.chore)
     }
 
     applyDefaultHierarchyTemplate()

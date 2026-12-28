@@ -1,5 +1,10 @@
 // Times each binding call BunnymarkSceneTree makes, one operation at a time, against mi-juego-prueba/bunnymark/probe.gd.
-@file:OptIn(ExperimentalForeignApi::class, NativeRuntimeApi::class, ExperimentalStdlibApi::class)
+@file:OptIn(
+    InternalBinding::class,
+    ExperimentalForeignApi::class,
+    NativeRuntimeApi::class,
+    ExperimentalStdlibApi::class,
+)
 
 import io.github.kingg22.godot.api.annotations.ExportMethod
 import io.github.kingg22.godot.api.annotations.Godot
@@ -9,6 +14,7 @@ import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.core.node.Label
 import io.github.kingg22.godot.api.core.node.Node2D
 import io.github.kingg22.godot.api.core.node.Sprite2D
+import io.github.kingg22.godot.internal.binding.InternalBinding
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi

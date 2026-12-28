@@ -1,3 +1,5 @@
+@file:OptIn(InternalBinding::class)
+
 package io.github.kingg22.godot.sample
 
 import io.github.kingg22.godot.api.builtin.StringName
@@ -8,6 +10,7 @@ import io.github.kingg22.godot.api.utils.GD
 import io.github.kingg22.godot.api.utils.print
 import io.github.kingg22.godot.internal.binding.BindingProcAddressHolder
 import io.github.kingg22.godot.internal.binding.ClassDBBinding
+import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.ffi.FALSE
 import io.github.kingg22.godot.internal.ffi.GDExtensionBool
 import io.github.kingg22.godot.internal.ffi.GDExtensionClassCreationInfo6
