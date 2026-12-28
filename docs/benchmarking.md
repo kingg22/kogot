@@ -100,3 +100,7 @@ invalid.
 | DrawTexture | 55 746           | 32 805        | 85 283             | 45 929          |
 | Scripts     | 33 038           | 23 069        | 66 401             | 42 064          |
 | Computation | 21 895           | 30 116        | 32 051             | 44 859          |
+
+`DrawTexture` again after the builtin default arguments were shared (window, 5 alternated runs, **median**; some runs
+jumped about 1.5x in all three variants, so the mean is not representative): 32 669 before, 68 516 after, GDScript
+55 363.
