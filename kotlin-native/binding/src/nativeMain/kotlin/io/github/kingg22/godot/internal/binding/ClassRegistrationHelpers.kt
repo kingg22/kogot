@@ -6,8 +6,7 @@ import io.github.kingg22.godot.api.core.GodotObject
 import io.github.kingg22.godot.api.core.RefCounted
 import io.github.kingg22.godot.internal.ffi.*
 import kotlinx.cinterop.*
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
+import kotlin.reflect.KClass
 
 /**
  * Per-instance `notification` hook wired into every registered class through [classCreationInfo6].
@@ -41,17 +40,28 @@ public val notificationFunc: GDExtensionClassNotification2 = staticCFunction { i
  *
  * @param T The class type to instantiate
  * @param parentClassName The Godot parent class name (e.g., "Node2D", "Sprite2D")
- * @param factory A lambda that creates a new instance of T wrapped in StableRef
+ * @param factory Builds the Kotlin instance, usually the constructor reference `::Player`. It runs inside
+ * [ConstructionContext.wrapping], which hands the new native object to the instance (issue #269), so [T] must be
+ * the exact class it builds.
  */
 @InternalBinding
-public fun <T : GodotObject> createInstanceFunc(
+public inline fun <reified T : GodotObject> createInstanceFunc(
     parentClassName: String,
     className: String,
     notifyPostInitialize: Boolean = false,
-    factory: (parentPtr: GDExtensionObjectPtr) -> T,
-): GDExtensionObjectPtr? {
-    contract { callsInPlace(factory, InvocationKind.AT_MOST_ONCE) }
+    noinline factory: () -> T,
+): GDExtensionObjectPtr? = createInstance(T::class, parentClassName, className, notifyPostInitialize, factory)
 
+/** The non-inline body of [createInstanceFunc], with the class its reified parameter carries. */
+@PublishedApi
+@OptIn(InternalBinding::class)
+internal fun <T : GodotObject> createInstance(
+    type: KClass<T>,
+    parentClassName: String,
+    className: String,
+    notifyPostInitialize: Boolean,
+    factory: () -> T,
+): GDExtensionObjectPtr? {
     // Throwable, not Exception: this runs inside the engine's create_instance callback, and anything that escapes
     // a staticCFunction aborts the process (issue #113).
     try {
@@ -60,7 +70,7 @@ public fun <T : GodotObject> createInstanceFunc(
         } ?: error("Failed to construct base $parentClassName")
 
         val instance = try {
-            factory(base)
+            ConstructionContext.wrapping(base, type, factory)
         } catch (t: Throwable) {
             // Nothing references the half-built base yet: destroy it instead of leaking it.
             ObjectBinding.destroyRaw(base)
@@ -115,15 +125,15 @@ public fun <T : GodotObject> createInstanceFunc(
  * creation failed (already reported).
  */
 @InternalBinding
-public fun <T : GodotObject> createInstanceFromKotlin(
+public inline fun <reified T : GodotObject> createInstanceFromKotlin(
     parentClassName: String,
     className: String,
-    factory: (parentPtr: GDExtensionObjectPtr) -> T,
+    noinline factory: () -> T,
 ): T? {
     var created: T? = null
     // No NOTIFICATION_POSTINITIALIZE, as before for these Kotlin-side creations (see #214 for sending it).
-    val ptr = createInstanceFunc(parentClassName, className, notifyPostInitialize = false) { base ->
-        factory(base).also { created = it }
+    val ptr = createInstanceFunc<T>(parentClassName, className, notifyPostInitialize = false) {
+        factory().also { created = it }
     } ?: return null
     val instance = created ?: return null
     if (instance is RefCounted) releaseCreationReference(ptr)
@@ -141,7 +151,7 @@ public fun <T : GodotObject> createInstanceFromKotlin(
 @OptIn(InternalBinding::class)
 private fun syncInstanceStrength(instancePtr: GDExtensionClassInstancePtr?) {
     val handle = instancePtr?.asStableRef<Any>()?.get() as? InstanceHandle ?: return
-    val refCounted = RefCounted(handle.rawPtr)
+    val refCounted = temporaryRefCounted(handle.rawPtr)
     var count = refCounted.getReferenceCount()
     while (true) {
         if (count > 1) {

@@ -31,18 +31,17 @@ import kotlinx.cinterop.ptr
  *
  * [scriptPath]/[targetClassName]/[targetBaseClassName] are populated by [KotlinResourceFormatLoader]
  * right after construction, since Godot's `create_instance_func` contract only allows a bare
- * `(nativePtr)` constructor.
+ * no-argument constructor.
  *
  * [_instanceCreate] delegates to `createKotlinScriptInstance`, building the `GDExtensionScriptInstanceInfo3`
  * proxy that routes property get/set and method calls to the target `@Godot` class (issue #42 Fase 3).
  */
 @InternalBinding
 public class KotlinScript(
-    nativePtr: COpaquePointer,
     public val scriptPath: String = "",
     private val targetClassName: String = "",
     private val targetBaseClassName: String = "",
-) : ScriptExtension(nativePtr) {
+) : ScriptExtension() {
 
     override fun _canInstantiate(): Boolean = targetClassName.isNotEmpty()
 

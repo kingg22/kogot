@@ -12,7 +12,6 @@ import io.github.kingg22.godot.api.singleton.ProjectSettings
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.createInstanceFromKotlin
 import io.github.kingg22.godot.internal.script.KotlinScriptRegistry.KOTLIN_SCRIPT_EXTENSION
-import kotlinx.cinterop.COpaquePointer
 
 /**
  * Resolves a `.kt` script resource path to a [KotlinScript] wrapping the already-compiled `@Godot`
@@ -24,7 +23,7 @@ import kotlinx.cinterop.COpaquePointer
  * registry by absolute paths, so a binary only found its scripts in the directory it was built in (issue #217).
  */
 @InternalBinding
-public class KotlinResourceFormatLoader(nativePtr: COpaquePointer) : ResourceFormatLoader(nativePtr) {
+public class KotlinResourceFormatLoader : ResourceFormatLoader() {
     override fun _getRecognizedExtensions(): PackedStringArray {
         val array = PackedStringArray()
         val _ = array.pushBack(KOTLIN_SCRIPT_EXTENSION.toGodotString())
@@ -54,12 +53,12 @@ public class KotlinResourceFormatLoader(nativePtr: COpaquePointer) : ResourceFor
         val entry = KotlinScriptRegistry[normalizedPath] ?: return GodotError.FILE_NOT_FOUND.value.toVariant()
 
         // The canonical instance (the one every virtual call `_can_instantiate`, `_is_valid`, ... dispatches to)
-        // carries `entry`'s values; returning a second `KotlinScript(ptr)` wrapper, as an earlier version did, split
+        // carries `entry`'s values; returning a second wrapper, as an earlier version did, split
         // the identity and left the creation reference behind, so every load grew the refcount by one and the
         // script leaked at exit (issue #213). The script owns its own reference; the returned Variant adds the
         // engine's. Can run on a loader worker thread: everything here is thread-safe (see docs/threading-model.md).
-        val script = createInstanceFromKotlin("ScriptExtension", "KotlinScript") { ptr ->
-            KotlinScript(ptr, normalizedPath, entry.className, entry.baseClassName)
+        val script = createInstanceFromKotlin("ScriptExtension", "KotlinScript") {
+            KotlinScript(normalizedPath, entry.className, entry.baseClassName)
         } ?: return GodotError.CANT_CREATE.value.toVariant()
 
         return script.toVariant()

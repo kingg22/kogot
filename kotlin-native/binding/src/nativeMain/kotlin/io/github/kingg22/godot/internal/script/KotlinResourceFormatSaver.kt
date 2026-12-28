@@ -9,7 +9,6 @@ import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.core.refcounted.ResourceFormatSaver
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.script.KotlinScriptRegistry.KOTLIN_SCRIPT_EXTENSION
-import kotlinx.cinterop.COpaquePointer
 
 /**
  * Saving is out of scope for issue #42: a `.kt` script is an AOT-compiled source file, not an
@@ -24,7 +23,7 @@ import kotlinx.cinterop.COpaquePointer
  * ClassDB name instead of a Kotlin `is` check.
  */
 @InternalBinding
-public class KotlinResourceFormatSaver(nativePtr: COpaquePointer) : ResourceFormatSaver(nativePtr) {
+public class KotlinResourceFormatSaver : ResourceFormatSaver() {
     override fun _getRecognizedExtensions(resource: Resource?): PackedStringArray {
         val array = PackedStringArray()
         if (resource?.isClass(KOTLIN_SCRIPT_CLASS_NAME) == true) {

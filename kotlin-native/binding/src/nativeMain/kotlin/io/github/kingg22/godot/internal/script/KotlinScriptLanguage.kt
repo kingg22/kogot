@@ -16,6 +16,7 @@ import io.github.kingg22.godot.api.core.ScriptLanguageExtension
 import io.github.kingg22.godot.api.core.refcounted.Script
 import io.github.kingg22.godot.api.native.ScriptLanguageExtensionProfilingInfo
 import io.github.kingg22.godot.api.singleton.ProjectSettings
+import io.github.kingg22.godot.internal.binding.ConstructionContext
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.createInstanceFunc
 import io.github.kingg22.godot.internal.script.KotlinScriptRegistry.KOTLIN_SCRIPT_EXTENSION
@@ -36,7 +37,7 @@ import kotlinx.cinterop.ptr
  * live scene object ([KotlinScript._instanceCreate]) is implemented separately (see #42 Fase 3).
  */
 @InternalBinding
-public class KotlinScriptLanguage(nativePtr: COpaquePointer) : ScriptLanguageExtension(nativePtr) {
+public class KotlinScriptLanguage : ScriptLanguageExtension() {
     override fun _getNameAsGdStr(): GodotString = "Kotlin".toGodotString()
 
     override fun _init() {}
@@ -215,7 +216,8 @@ public class KotlinScriptLanguage(nativePtr: COpaquePointer) : ScriptLanguageExt
     private fun newEmptyKotlinScript(): KotlinScript {
         val scriptPtr = createInstanceFunc("ScriptExtension", "KotlinScript", false, ::KotlinScript)
             ?: error("Failed to create a KotlinScript instance")
-        return KotlinScript(scriptPtr)
+        // Only the pointer of this view reaches the engine; it owns no reference, the instance above does.
+        return ConstructionContext.wrapping(scriptPtr, KotlinScript::class) { KotlinScript() }
     }
 }
 

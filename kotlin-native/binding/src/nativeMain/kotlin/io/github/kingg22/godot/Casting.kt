@@ -4,6 +4,7 @@ import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.GodotObject
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.materialize
+import io.github.kingg22.godot.internal.binding.temporaryObject
 import io.github.kingg22.godot.internal.binding.wrapperOf
 import io.github.kingg22.godot.internal.ffi.GDExtensionObjectPtr
 
@@ -32,7 +33,7 @@ internal fun <Convert : GodotObject> castToInternal(
     factory: (nativePtr: GDExtensionObjectPtr) -> Convert,
 ): Convert? {
     val isRequestedClass = godotClassName.toStringName().use { className ->
-        GodotObject(rawPtr).isClass(className)
+        temporaryObject(rawPtr).isClass(className)
     }
     if (!isRequestedClass) return null
 
