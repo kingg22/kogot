@@ -76,6 +76,7 @@ class EngineClassImplGenTest {
 
         assertTrue(code.contains("internal constructor( chain: ConstructorChain, )"), code)
         assertTrue(code.contains("kogotNativePointer: COpaquePointer? = ConstructionContext.claim(this::class)"), code)
+        assertTrue(code.contains("else KotlinClasses.attacherOf(this::class)"), code)
         assertTrue(code.contains("override val rawPtr: COpaquePointer get() = checkNotNull(kogotNativePointer)"), code)
     }
 

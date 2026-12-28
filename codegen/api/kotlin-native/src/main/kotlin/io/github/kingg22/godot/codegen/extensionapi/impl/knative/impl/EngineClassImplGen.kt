@@ -21,6 +21,7 @@ import io.github.kingg22.godot.codegen.types.CONSTRUCT_ENGINE_OBJECT
 import io.github.kingg22.godot.codegen.types.COPAQUE_POINTER
 import io.github.kingg22.godot.codegen.types.FINISH_CONSTRUCTION
 import io.github.kingg22.godot.codegen.types.INTERNAL_BINDING
+import io.github.kingg22.godot.codegen.types.KOTLIN_CLASSES
 import io.github.kingg22.godot.codegen.types.KOTLIN_NATIVE_CLEANER
 
 /**
@@ -257,14 +258,13 @@ class EngineClassImplGen {
         .addParameter("type", ClassName("kotlin.reflect", "KClass").parameterizedBy(STAR))
         .returns(Boolean::class)
         .addStatement("if (%N != null) return false", NATIVE_POINTER)
-        .beginControlFlow("check(this::class == type)")
-        .addStatement(
-            "%P",
-            $$"${this::class.qualifiedName} cannot be constructed from Kotlin, use instantiate<T>() to create it",
-        )
-        .endControlFlow()
+        // A registered @Godot class builds its engine base here too; anything else is refused before creating it.
+        .addStatement("val attach = if (this::class == type) null else %T.attacherOf(this::class)", KOTLIN_CLASSES)
         .addStatement("%N = %M(godotName)", NATIVE_POINTER, CONSTRUCT_ENGINE_OBJECT)
-        .addStatement("return true")
+        .addStatement("if (attach == null) return true")
+        // The attacher completes the registered instance: the engine class steps must not run on it.
+        .addStatement("attach(this)")
+        .addStatement("return false")
         .build()
 
     // ── Derived (has inherits) ────────────────────────────────────────────────

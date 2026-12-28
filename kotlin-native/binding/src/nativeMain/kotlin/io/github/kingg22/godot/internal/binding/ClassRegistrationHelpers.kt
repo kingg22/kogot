@@ -77,33 +77,7 @@ internal fun <T : GodotObject> createInstance(
             reportCallbackFailure("$className.<init>", t)
             return null
         }
-        val selfPtr = createInstanceData(instance, base)
-
-        className.toStringName().use { str ->
-            ObjectBinding.setInstanceRaw(
-                base,
-                str.rawPtr,
-                selfPtr,
-            )
-        }
-
-        memScoped {
-            ObjectBinding.setInstanceBindingRaw(
-                pO = base,
-                pToken = BindingProcAddressHolder.library,
-                // Mirrors `instance` for castTo/GD.load/instantiate<T>() lookups (issue #114). The instance's
-                // lifetime is governed by the InstanceHandle registered above, so this mirror is weak.
-                pBinding = wrapForEagerBinding(instance),
-                pCallbacks = cValue<GDExtensionInstanceBindingCallbacks> {
-                    create_callback = null
-                    free_callback = identityFreeCallback
-                    reference_callback = null
-                }.ptr,
-            )
-        }
-
-        // After object_set_instance: the reference() fires reference_func, which needs the instance data.
-        if (instance is RefCounted) attachRefCountedRelease(instance, base, takeOwnReference = true)
+        bindInstance(instance, base, className)
 
         // Send NOTIFICATION_POSTINITIALIZE if Godot requests it
         if (notifyPostInitialize) {
@@ -114,6 +88,50 @@ internal fun <T : GodotObject> createInstance(
     } catch (t: Throwable) {
         reportCallbackFailure("$className.create_instance (base $parentClassName)", t)
         return null
+    }
+}
+
+/** Turns the freshly constructed engine object [base] into an instance of the registered class [className]. */
+@OptIn(InternalBinding::class)
+private fun bindInstance(instance: GodotObject, base: GDExtensionObjectPtr, className: String) {
+    val selfPtr = createInstanceData(instance, base)
+
+    className.toStringName().use { str ->
+        ObjectBinding.setInstanceRaw(
+            base,
+            str.rawPtr,
+            selfPtr,
+        )
+    }
+
+    memScoped {
+        ObjectBinding.setInstanceBindingRaw(
+            pO = base,
+            pToken = BindingProcAddressHolder.library,
+            // Mirrors `instance` for castTo/GD.load/instantiate<T>() lookups (issue #114). The instance's
+            // lifetime is governed by the InstanceHandle registered above, so this mirror is weak.
+            pBinding = wrapForEagerBinding(instance),
+            pCallbacks = cValue<GDExtensionInstanceBindingCallbacks> {
+                create_callback = null
+                free_callback = identityFreeCallback
+                reference_callback = null
+            }.ptr,
+        )
+    }
+
+    // After object_set_instance: the reference() fires reference_func, which needs the instance data.
+    if (instance is RefCounted) attachRefCountedRelease(instance, base, takeOwnReference = true)
+}
+
+/** Makes `T()` called from Kotlin build the same object `instantiate<T>()` does (see [KotlinClasses]). */
+@PublishedApi
+@OptIn(InternalBinding::class)
+internal fun registerKotlinConstructor(type: KClass<out GodotObject>, className: String) {
+    KotlinClasses.register(type, className) { instance ->
+        val base = instance.rawPtr
+        bindInstance(instance, base, className)
+        // Kotlin is the creator, as in createInstanceFromKotlin.
+        if (instance is RefCounted) releaseCreationReference(base)
     }
 }
 
@@ -258,6 +276,7 @@ public inline fun <reified T : GodotObject> registerClass(
     getVirtual: GDExtensionClassGetVirtual2,
 ) {
     val info = classCreationInfo6(createInstance, getVirtual, StableRef.create(T::class).asCPointer())
+    registerKotlinConstructor(T::class, className)
 
     className.toStringName().use { classStringName ->
         parentClassName.toStringName().use { parentStringName ->
@@ -284,6 +303,7 @@ public inline fun <reified T : GodotObject> registerClass(
  */
 @InternalBinding
 public fun unregisterClass(className: String) {
+    KotlinClasses.unregister(className)
     className.toStringName().use { classStringName ->
         ClassDBBinding.unregisterExtensionClassRaw(
             BindingProcAddressHolder.library,

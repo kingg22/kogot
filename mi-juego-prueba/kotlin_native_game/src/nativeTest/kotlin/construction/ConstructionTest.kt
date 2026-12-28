@@ -61,14 +61,50 @@ class ConstructionTest {
     }
 
     @Test
-    fun godotClassCannotBeConstructedFromKotlin() {
-        val error = assertFailsWith<IllegalStateException> { ConstructionChild() }
-        assertContains(error.message.orEmpty(), "instantiate<T>()")
+    fun godotClassConstructorBuildsTheRegisteredObject() {
+        val child = ConstructionChild()
+        val holder = Node()
+        try {
+            assertEquals("ConstructionChild", child.getClass())
+            assertEquals(child.getInstanceId(), child.idAtConstruction)
+            holder.addChild(node = child)
+            assertSame(child, holder.getChild(0))
+        } finally {
+            holder.queueFree()
+        }
+    }
+
+    @Test
+    fun godotSubclassOfGodotClassIsBuiltAsTheMostDerivedOne() {
+        val grandChild = ConstructionGrandChild()
+        try {
+            assertEquals("ConstructionGrandChild", grandChild.getClass())
+        } finally {
+            grandChild.queueFree()
+        }
+    }
+
+    @Test
+    fun godotRefCountedConstructorOwnsExactlyOneReference() {
+        val resource = ConstructionResource()
+        assertEquals("ConstructionResource", resource.getClass())
+        assertEquals(1, resource.getReferenceCount())
     }
 
     @Test
     fun unregisteredSubclassCannotBeConstructedFromKotlin() {
         val _ = assertFailsWith<IllegalStateException> { UnregisteredNode() }
+    }
+
+    @Test
+    fun engineCallsReachAnObjectBuiltWithItsConstructor() {
+        val probe = ScriptProbe()
+        try {
+            val answer = "ownerIdAtConstruction".toStringName().use { name -> probe.call(name).use { it.toString() } }
+            assertEquals(probe.getInstanceId().toString(), answer)
+        } finally {
+            probe.queueFree()
+        }
     }
 
     @Test

@@ -3,12 +3,19 @@ package io.github.kingg22.godot.test.construction
 import io.github.kingg22.godot.api.annotations.Godot
 import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.core.refcounted.Image
+import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.binding.instantiate
 
 @Godot
-class ConstructionChild : Node() {
+open class ConstructionChild : Node() {
     val idAtConstruction = getInstanceId()
 }
+
+@Godot
+class ConstructionGrandChild : ConstructionChild()
+
+@Godot
+class ConstructionResource : Resource()
 
 /** Constructs other Godot objects from its own initializers, before and after the engine hands out its pointer. */
 @Godot

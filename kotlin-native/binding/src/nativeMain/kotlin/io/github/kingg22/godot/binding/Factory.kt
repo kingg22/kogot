@@ -18,7 +18,7 @@ import io.github.kingg22.godot.internal.binding.resolveBinding
  * **For API classes**: use the constructor, the godot name should not be the same as the Kotlin class name.
  * This method will fail due to missing the kotlin instance.
  *
- * **For custom classes** (`@Godot`): the returned value is the canonical instance, the same one the engine calls into.
+ * **For custom classes** (`@Godot`): `MyGodotClass()` creates the same object. The returned value is the canonical instance, the same one the engine calls into.
  * A `RefCounted` one is owned by Kotlin like any other wrapper: it stays alive while Kotlin uses it (or the engine holds
  * a reference to it), and is freed once neither does (issue #114). A `Node` is not reference counted: free it yourself
  * (`queueFree()`) or hand it to the scene tree, exactly as with an engine node.
@@ -28,7 +28,6 @@ import io.github.kingg22.godot.internal.binding.resolveBinding
  * **Note**: The following code is **invalid**, DON'T do that:
  *
  * ```kotlin
- * val myObject = MyGodotClass() // This fails: only instantiate() and the engine create a @Godot class
  * val myNode: Node = instantiate() // This will fail
  * ```
  */
