@@ -4,12 +4,12 @@ import com.squareup.kotlinpoet.*
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import io.github.kingg22.godot.codegen.impl.createFile
 import io.github.kingg22.godot.codegen.services.PackageRegistry
+import io.github.kingg22.godot.codegen.types.ANY_NULLABLE
+import io.github.kingg22.godot.codegen.types.K_OPT_IN
+import io.github.kingg22.godot.codegen.types.K_PUBLISHED_API
 import io.github.kingg22.godot.codegen.types.K_SUPPRESS
 
 private const val MAX_CALLABLE_ARITY = 23
-private val K_OPT_IN = ClassName("kotlin", "OptIn")
-private val K_PUBLISHED_API = ClassName("kotlin", "PublishedApi")
-private val ANY_NULLABLE = ANY.copy(nullable = true)
 
 /**
  * Generates the typed `Callable { ... }` factories (one overload per arity, 1..[MAX_CALLABLE_ARITY]; zero arguments

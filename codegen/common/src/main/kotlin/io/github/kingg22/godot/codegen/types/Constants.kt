@@ -1,5 +1,6 @@
 package io.github.kingg22.godot.codegen.types
 
+import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.MemberName
 
@@ -15,5 +16,7 @@ val K_REQUIRE_NOT_NULL = MemberName("kotlin", "requireNotNull")
 val K_CHECK = MemberName("kotlin", "check")
 val K_CHECK_NOT_NULL = MemberName("kotlin", "checkNotNull")
 val K_IGNORABLE_RETURNS = ClassName("kotlin", "IgnorableReturnValue")
+val K_PUBLISHED_API = ClassName("kotlin", "PublishedApi")
+val ANY_NULLABLE = ANY.copy(nullable = true)
 
 val lazyMethod = MemberName("kotlin", "lazy")
