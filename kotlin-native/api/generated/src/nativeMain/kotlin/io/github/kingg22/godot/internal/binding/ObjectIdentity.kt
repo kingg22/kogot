@@ -89,8 +89,7 @@ public val identityFreeCallback: GDExtensionInstanceBindingFreeCallback =
         }
     }
 
-@OptIn(InternalBinding::class)
-private fun identityCallbacks() = cValue<GDExtensionInstanceBindingCallbacks> {
+private val identityCallbacks = cValue<GDExtensionInstanceBindingCallbacks> {
     create_callback = identityCreateCallback
     free_callback = identityFreeCallback
     reference_callback = null
@@ -180,7 +179,7 @@ private fun bindConstructed(instance: GodotObject): Unit = memScoped {
         ObjectBinding.getInstanceBindingRaw(
             pO = instance.rawPtr,
             pToken = BindingProcAddressHolder.library,
-            pCallbacks = identityCallbacks().ptr,
+            pCallbacks = identityCallbacks.ptr,
         ),
     ) { "object_get_instance_binding returned null for ${instance.rawPtr}" }
     slotPtr.asStableRef<BindingSlot>().get().replace(instance)
@@ -208,7 +207,7 @@ private fun <T : GodotObject> materializeImpl(
         ObjectBinding.getInstanceBindingRaw(
             pO = rawPtr,
             pToken = BindingProcAddressHolder.library,
-            pCallbacks = identityCallbacks().ptr,
+            pCallbacks = identityCallbacks.ptr,
         ),
     ) { "object_get_instance_binding returned null for $rawPtr" }
 

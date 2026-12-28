@@ -13,7 +13,6 @@ import io.github.kingg22.godot.api.core.refcounted.Texture2D
 import io.github.kingg22.godot.api.singleton.Engine
 import io.github.kingg22.godot.api.singleton.ResourceLoader
 import io.github.kingg22.godot.binding.instantiate
-import io.github.kingg22.godot.castTo
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
@@ -38,9 +37,9 @@ private val benchMode = getenv("KOGOT_BENCH")?.toKString() == "1"
     override fun _ready() {
         try {
             // Try to create Texture2D - but first let's test WITHOUT texture
-            val icon: Texture2D = ResourceLoader.instance.load("res://icon.svg").castTo()
+            val icon = ResourceLoader.instance.load("res://icon.svg") as Texture2D
             // get root from the engine singleton
-            val mainloop: SceneTree = Engine.instance.getMainLoop().castTo()
+            val mainloop = Engine.instance.getMainLoop() as SceneTree
             // use mainloop to call the get_root from the scenetree class
             val root: Window = mainloop.root // return as object
             // use root as the object for the window class method to call get_size
@@ -112,7 +111,7 @@ private val benchMode = getenv("KOGOT_BENCH")?.toKString() == "1"
             "KOGOT_BENCH {\"mean_ms\":${ms.average()},\"p50_ms\":${percentile(50)},\"p95_ms\":${percentile(95)}," +
                 "\"p99_ms\":${percentile(99)},\"gcs\":${(GC.lastGCInfo?.epoch ?: 0L) - gcEpochAtStart}}",
         )
-        val tree: SceneTree = Engine.instance.getMainLoop().castTo()
+        val tree = Engine.instance.getMainLoop() as SceneTree
         tree.quit()
     }
 }

@@ -18,7 +18,6 @@ import io.github.kingg22.godot.api.core.refcounted.RandomNumberGenerator
 import io.github.kingg22.godot.api.core.refcounted.Texture2D
 import io.github.kingg22.godot.api.singleton.ResourceLoader
 import io.github.kingg22.godot.binding.instantiate
-import io.github.kingg22.godot.castTo
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.math.PI
@@ -32,7 +31,7 @@ private const val SPAWN_SEED = 20260921uL
 private const val BOUNCE_SEED = 20260922uL
 
 private fun loadBunnyTexture(): Texture2D =
-    ResourceLoader.instance.load("res://bunnymark/images/godot_bunny.png".toGodotString()).castTo()
+    ResourceLoader.instance.load("res://bunnymark/images/godot_bunny.png".toGodotString()) as Texture2D
 
 private fun RandomNumberGenerator.launchSpeed(): Vector2 {
     val angle = randfRange((PI * 0.25).toFloat(), (PI * 0.75).toFloat()).toDouble()
@@ -214,7 +213,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
 
         val children = bunnies.getChildren()
         for (i in 0 until children.size().toInt()) {
-            val bunny: Sprite2D = children[i].castTo()
+            val bunny = children[i] as Sprite2D
             motion.position = bunny.position
             motion.speed = bunnySpeeds[i]
             motion.step(screenSize, delta, bounceRandom)

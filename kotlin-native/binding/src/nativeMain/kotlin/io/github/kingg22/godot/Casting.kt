@@ -61,10 +61,12 @@ public inline fun <reified Convert : GodotObject> GDExtensionObjectPtr.castTo():
     castToOrNull<Convert>() ?: throw ClassCastException("Failed to cast pointer to ${Convert::class.simpleName}")
 
 /** Like `as? Convert` on this object; a different [Convert] than its real class gives `null`. */
-public inline fun <reified Convert : GodotObject> GodotObject.castToOrNull(): Convert? = rawPtr.castToOrNull<Convert>()
+public inline fun <reified Convert : GodotObject> GodotObject.castToOrNull(): Convert? =
+    this as? Convert ?: rawPtr.castToOrNull<Convert>()
 
 /** Like `as Convert` on this object. */
-public inline fun <reified Convert : GodotObject> GodotObject.castTo(): Convert = rawPtr.castTo<Convert>()
+public inline fun <reified Convert : GodotObject> GodotObject.castTo(): Convert =
+    this as? Convert ?: rawPtr.castTo<Convert>()
 
 // -----------------------------------------------------------------------------
 // GDExtensionObjectPtr overloads
@@ -95,18 +97,18 @@ public fun <Convert : GodotObject> GDExtensionObjectPtr.castToOrNull(
 
 public inline fun <Actual : GodotObject, reified Convert : GodotObject> Actual.castTo(
     noinline factory: (nativePtr: GDExtensionObjectPtr) -> Convert,
-): Convert = rawPtr.castTo(factory)
+): Convert = (this as GodotObject) as? Convert ?: rawPtr.castTo(factory)
 
 public inline fun <Actual : GodotObject, reified Convert : GodotObject> Actual.castTo(
     godotClassName: String,
     noinline factory: (nativePtr: GDExtensionObjectPtr) -> Convert,
-): Convert = rawPtr.castTo(godotClassName, factory)
+): Convert = (this as GodotObject) as? Convert ?: rawPtr.castTo(godotClassName, factory)
 
 public inline fun <Actual : GodotObject, reified Convert : GodotObject> Actual.castToOrNull(
     noinline factory: (nativePtr: GDExtensionObjectPtr) -> Convert,
-): Convert? = rawPtr.castToOrNull(factory)
+): Convert? = (this as GodotObject) as? Convert ?: rawPtr.castToOrNull(factory)
 
 public inline fun <Actual : GodotObject, reified Convert : GodotObject> Actual.castToOrNull(
     godotClassName: String,
     noinline factory: (nativePtr: GDExtensionObjectPtr) -> Convert,
-): Convert? = rawPtr.castToOrNull(godotClassName, factory)
+): Convert? = (this as GodotObject) as? Convert ?: rawPtr.castToOrNull(godotClassName, factory)
