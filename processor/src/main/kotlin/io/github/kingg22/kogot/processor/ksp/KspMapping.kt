@@ -14,6 +14,7 @@ import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.KSTypeAlias
 import com.google.devtools.ksp.symbol.KSTypeArgument
+import com.google.devtools.ksp.symbol.KSTypeParameter
 import com.google.devtools.ksp.symbol.KSTypeReference
 import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.symbol.Nullability
@@ -341,24 +342,37 @@ private fun KSType.isGodotObject(): Boolean {
  * The type of an exported property, method parameter or return, read through its type aliases. A typed collection
  * keeps its element types. A Godot object carries its Godot class name; a class that is not registered itself (neither
  * an engine class nor `@Godot`) gets none, because the engine never hands back an instance of it.
+ *
+ * [bindings] holds what each type parameter of the aliases being expanded stands for, so `Values<Long>` of
+ * `typealias Values<T> = GodotArray<T>` is a `GodotArray<Long>`.
  */
-private fun KSType.toSignatureTypeInfo(): TypeInfo {
-    val expanded = expandTypeAliases()
-    if (!expanded.isGodotObject()) {
-        val typeInfo = expanded.toTypeInfo()
-        if (typeInfo.qualifiedName !in TYPED_COLLECTION_FQNS) return typeInfo
-        return typeInfo.copy(
-            typeArguments = expanded.arguments.map { argument ->
-                argument.type?.resolve()?.takeUnless { it.isError }?.toSignatureTypeInfo() ?: TypeInfo.STAR
-            },
-        )
+private fun KSType.toSignatureTypeInfo(bindings: Map<String, TypeInfo> = emptyMap()): TypeInfo {
+    fun KSTypeArgument.toElementTypeInfo() =
+        type?.resolve()?.takeUnless { it.isError }?.toSignatureTypeInfo(bindings) ?: TypeInfo.STAR
+
+    fun TypeInfo.markedNullableAsUsed() = copy(isNullable = isNullable || isMarkedNullable)
+
+    when (val current = declaration) {
+        is KSTypeAlias -> {
+            val aliasBindings = current.typeParameters.map { it.name.asString() }
+                .zip(arguments.map { it.toElementTypeInfo() })
+                .toMap()
+            return current.type.resolve().toSignatureTypeInfo(aliasBindings).markedNullableAsUsed()
+        }
+
+        is KSTypeParameter -> bindings[current.name.asString()]?.let { return it.markedNullableAsUsed() }
     }
-    val isRegistered = expanded.declaration.annotations.any {
+
+    if (!isGodotObject()) {
+        val typeInfo = toTypeInfo()
+        if (typeInfo.qualifiedName !in TYPED_COLLECTION_FQNS) return typeInfo
+        return typeInfo.copy(typeArguments = arguments.map { it.toElementTypeInfo() })
+    }
+    val isRegistered = declaration.annotations.any {
         it.annotationType.resolve().declaration.qualifiedName?.asString() in
             setOf(GODOT_ANNOTATION_FQN, GODOT_CLASS_FQN)
     }
-    return expanded.toTypeInfo()
-        .copy(godotClassName = if (isRegistered) expanded.registeredGodotClassName() else null)
+    return toTypeInfo().copy(godotClassName = if (isRegistered) registeredGodotClassName() else null)
 }
 
 /**
@@ -366,7 +380,7 @@ private fun KSType.toSignatureTypeInfo(): TypeInfo {
  */
 fun KSFunctionDeclaration.toFunctionInfo(): FunctionInfo {
     // `Unit` is "no return value", the same as `null` for FunctionInfo; a type alias of it too.
-    val returnTypeInfo = returnType?.resolve()?.takeUnless { it.isError }?.expandTypeAliases()?.toSignatureTypeInfo()
+    val returnTypeInfo = returnType?.resolve()?.takeUnless { it.isError }?.toSignatureTypeInfo()
         ?.takeUnless { it.qualifiedName == "kotlin.Unit" && !it.isNullable }
     val annotations = this.annotations.map { it.toAnnotationInfo() }.toList()
     val modifiers = this.modifiers.map { it.name }.toSet()

@@ -318,6 +318,17 @@ class GodotBindingGenerator(
     }
 
     /**
+     * The prefix that lets a nullable [type] take the engine's `null` as it is; for anything else a value that cannot
+     * be read is an error. A `Variant` is never null here: `nil` is one of its values.
+     */
+    private fun nullArgumentCheck(type: TypeInfo, argument: String): CodeBlock =
+        if (type.isNullable && type.qualifiedName != VARIANT_CLASS_NAME.canonicalName) {
+            CodeBlock.of("if (%M(%L)) null else ", IS_NULL_OBJECT_ARGUMENT, argument)
+        } else {
+            CodeBlock.of("")
+        }
+
+    /**
      * Writes [source], a value of [type], into `returnValue`. A `Variant` is copied as it is (`nil` when it is `null`),
      * and a `Short`, which has no `toVariant()` of its own, is widened: the generic conversion is experimental API.
      */
@@ -358,8 +369,9 @@ class GodotBindingGenerator(
             .endControlFlow()
             // The Variant copy made to convert the argument is freed (#219).
             .addStatement(
-                "obj.%L = %M<%T>(value)",
+                "obj.%L = %L%M<%T>(value)",
                 propName,
+                nullArgumentCheck(type, "value"),
                 READ_ARGUMENT_OR_NULL,
                 type.toTypeName(),
             )
@@ -447,12 +459,7 @@ class GodotBindingGenerator(
             val isObject = parameter.type.godotClassName != null
             val kotlinType = parameter.type.toTypeName()
             val argName = "arg$index"
-            // A nullable object takes `null` as it is; for anything else a value that cannot be read is an error.
-            val nullCheck = if (isObject && parameter.type.isNullable) {
-                CodeBlock.of("if (%M(rawArg$index)) null else ", IS_NULL_OBJECT_ARGUMENT)
-            } else {
-                CodeBlock.of("")
-            }
+            val nullCheck = nullArgumentCheck(parameter.type, "rawArg$index")
 
             builder
                 .addStatement("val rawArg$index = args.%M(${index}L)", CINTEROP_GET)

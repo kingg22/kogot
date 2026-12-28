@@ -11,7 +11,7 @@ Resultado actual, igual en 3 de 3 corridas: **45 PASS y 3 FAIL a propósito** (#
 
 | Dirección | Mecanismo | Verificado |
 |---|---|---|
-| GDScript → Kotlin | `@ExportMethod` | `int`, `float`, `bool`, `String` (con texto no ASCII), `Vector2`, `Vector3` como parámetros. Retornos de `int` de 64 bits, `float`, `Color`, `Array`, `Dictionary`, `PackedInt32Array` y `String`, con el tipo de Variant correcto (`typeof`). |
+| GDScript → Kotlin | `@ExportMethod` | Como parámetros: `Int`, `Long`, `Short`, `Float`, `Double`, `Boolean`, `String` (con texto no ASCII), `GodotString` y los builtins de Godot (vectores, rects, transforms, `Color`, `StringName`, `NodePath`, `RID`, `Callable`, `Signal`, `Array` con o sin tipo, `Dictionary`, los `Packed*Array`), cada uno con ida y vuelta. Un builtin nullable recibe `null`. Un parámetro con elementos tipados (`GodotArray<Long>`, `Dictionary<String, Long>`) solo acepta un contenedor tipado. Retornos, además, de `Variant`, con el tipo de Variant correcto (`typeof`). `Byte` no está admitido. |
 | GDScript → Kotlin | parámetro `Variant` | Llegan `Color`, `Array` (con o sin tipo), `Dictionary`, `PackedInt32Array`, objetos y `null`, con su tipo y valor. Un `Array` se pasa por referencia: lo que Kotlin agrega, GDScript lo ve. |
 | GDScript → Kotlin | objetos | Kotlin recibe **la misma instancia** (`===`) que ya conoce: identidad canónica a través de la frontera. |
 | GDScript ↔ Kotlin | `@Export` | `Int`, `String` y `Float`: valor por defecto, set y get desde GDScript, también con tipos estáticos. |

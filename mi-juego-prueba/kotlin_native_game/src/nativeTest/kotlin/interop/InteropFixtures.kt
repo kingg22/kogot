@@ -11,19 +11,43 @@ import io.github.kingg22.godot.api.annotations.Export
 import io.github.kingg22.godot.api.annotations.ExportMethod
 import io.github.kingg22.godot.api.annotations.Godot
 import io.github.kingg22.godot.api.annotations.RegisterSignal
+import io.github.kingg22.godot.api.builtin.AABB
+import io.github.kingg22.godot.api.builtin.Basis
+import io.github.kingg22.godot.api.builtin.Callable
 import io.github.kingg22.godot.api.builtin.Color
 import io.github.kingg22.godot.api.builtin.Dictionary
 import io.github.kingg22.godot.api.builtin.GodotArray
+import io.github.kingg22.godot.api.builtin.GodotString
+import io.github.kingg22.godot.api.builtin.NodePath
 import io.github.kingg22.godot.api.builtin.PackedByteArray
+import io.github.kingg22.godot.api.builtin.PackedColorArray
+import io.github.kingg22.godot.api.builtin.PackedFloat32Array
+import io.github.kingg22.godot.api.builtin.PackedFloat64Array
 import io.github.kingg22.godot.api.builtin.PackedInt32Array
+import io.github.kingg22.godot.api.builtin.PackedInt64Array
 import io.github.kingg22.godot.api.builtin.PackedStringArray
+import io.github.kingg22.godot.api.builtin.PackedVector2Array
+import io.github.kingg22.godot.api.builtin.PackedVector3Array
+import io.github.kingg22.godot.api.builtin.PackedVector4Array
+import io.github.kingg22.godot.api.builtin.Plane
+import io.github.kingg22.godot.api.builtin.Projection
+import io.github.kingg22.godot.api.builtin.Quaternion
+import io.github.kingg22.godot.api.builtin.RID
+import io.github.kingg22.godot.api.builtin.Rect2
+import io.github.kingg22.godot.api.builtin.Rect2i
+import io.github.kingg22.godot.api.builtin.Signal
 import io.github.kingg22.godot.api.builtin.StringName
+import io.github.kingg22.godot.api.builtin.Transform2D
+import io.github.kingg22.godot.api.builtin.Transform3D
 import io.github.kingg22.godot.api.builtin.Variant
 import io.github.kingg22.godot.api.builtin.VariantArray
 import io.github.kingg22.godot.api.builtin.VariantDictionary
 import io.github.kingg22.godot.api.builtin.Vector2
 import io.github.kingg22.godot.api.builtin.Vector2i
 import io.github.kingg22.godot.api.builtin.Vector3
+import io.github.kingg22.godot.api.builtin.Vector3i
+import io.github.kingg22.godot.api.builtin.Vector4
+import io.github.kingg22.godot.api.builtin.Vector4i
 import io.github.kingg22.godot.api.builtin.from
 import io.github.kingg22.godot.api.builtin.getValue
 import io.github.kingg22.godot.api.builtin.toGodotString
@@ -213,6 +237,121 @@ class TestInteropTarget(nativePtr: COpaquePointer) :
         val _ = pinged.emit(value.toLong(), text)
         return true
     }
+}
+
+/**
+ * One `@ExportMethod` per builtin parameter type, so the native build compiles the binding of each of them (the
+ * processor tests run on the JVM and cannot), and one call per type checks the value survives both directions.
+ */
+@Godot
+class TestTypeEcho(nativePtr: COpaquePointer) : Node(nativePtr) {
+    @ExportMethod
+    fun echoStringName(value: StringName): StringName = value
+
+    @ExportMethod
+    fun echoNodePath(value: NodePath): NodePath = value
+
+    @ExportMethod
+    fun echoVector2(value: Vector2): Vector2 = value
+
+    @ExportMethod
+    fun echoVector2i(value: Vector2i): Vector2i = value
+
+    @ExportMethod
+    fun echoVector3(value: Vector3): Vector3 = value
+
+    @ExportMethod
+    fun echoVector3i(value: Vector3i): Vector3i = value
+
+    @ExportMethod
+    fun echoVector4(value: Vector4): Vector4 = value
+
+    @ExportMethod
+    fun echoVector4i(value: Vector4i): Vector4i = value
+
+    @ExportMethod
+    fun echoRect2(value: Rect2): Rect2 = value
+
+    @ExportMethod
+    fun echoRect2i(value: Rect2i): Rect2i = value
+
+    @ExportMethod
+    fun echoTransform2D(value: Transform2D): Transform2D = value
+
+    @ExportMethod
+    fun echoTransform3D(value: Transform3D): Transform3D = value
+
+    @ExportMethod
+    fun echoPlane(value: Plane): Plane = value
+
+    @ExportMethod
+    fun echoQuaternion(value: Quaternion): Quaternion = value
+
+    @ExportMethod
+    fun echoAABB(value: AABB): AABB = value
+
+    @ExportMethod
+    fun echoBasis(value: Basis): Basis = value
+
+    @ExportMethod
+    fun echoProjection(value: Projection): Projection = value
+
+    @ExportMethod
+    fun echoColor(value: Color): Color = value
+
+    @ExportMethod
+    fun echoRID(value: RID): RID = value
+
+    @ExportMethod
+    fun echoCallable(value: Callable): Callable = value
+
+    @ExportMethod
+    fun echoSignal(value: Signal): Signal = value
+
+    @ExportMethod
+    fun echoArray(value: VariantArray): VariantArray = value
+
+    @ExportMethod
+    fun echoTypedArray(value: GodotArray<Long>): GodotArray<Long> = value
+
+    @ExportMethod
+    fun echoDictionary(value: Dictionary<String, Long>): Dictionary<String, Long> = value
+
+    @ExportMethod
+    fun echoPackedByteArray(value: PackedByteArray): PackedByteArray = value
+
+    @ExportMethod
+    fun echoPackedInt32Array(value: PackedInt32Array): PackedInt32Array = value
+
+    @ExportMethod
+    fun echoPackedInt64Array(value: PackedInt64Array): PackedInt64Array = value
+
+    @ExportMethod
+    fun echoPackedFloat32Array(value: PackedFloat32Array): PackedFloat32Array = value
+
+    @ExportMethod
+    fun echoPackedFloat64Array(value: PackedFloat64Array): PackedFloat64Array = value
+
+    @ExportMethod
+    fun echoPackedStringArray(value: PackedStringArray): PackedStringArray = value
+
+    @ExportMethod
+    fun echoPackedVector2Array(value: PackedVector2Array): PackedVector2Array = value
+
+    @ExportMethod
+    fun echoPackedVector3Array(value: PackedVector3Array): PackedVector3Array = value
+
+    @ExportMethod
+    fun echoPackedVector4Array(value: PackedVector4Array): PackedVector4Array = value
+
+    @ExportMethod
+    fun echoPackedColorArray(value: PackedColorArray): PackedColorArray = value
+
+    @ExportMethod
+    fun echoGodotString(value: GodotString): GodotString = value
+
+    @ExportMethod
+    fun orNone(tint: Color?, count: Long?): String = "${tint == null},${count == null}"
 }
 
 /**

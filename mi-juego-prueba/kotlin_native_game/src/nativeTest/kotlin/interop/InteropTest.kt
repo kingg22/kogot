@@ -67,6 +67,10 @@ class InteropTest {
 
     @Test fun variantReturn() = gd("t_variant_return")
 
+    @Test fun everyBuiltinParameterTypeRoundTrips() = gd("t_type_echo")
+
+    @Test fun nullableBuiltinParametersTakeNull() = gd("t_nullable_builtins")
+
     // endregion
 
     // region collections
@@ -326,6 +330,45 @@ func t_vector2i_string_name():
 func t_variant_return():
 	var t = target()
 	return ok(t.echoVariant(42) == 42 and t.echoVariant("texto") == "texto" and t.echoVariant(null) == null, t.echoVariant(42))
+
+
+func t_type_echo():
+	# A typed collection parameter only takes a typed container.
+	var typed: Array[int] = [4, 5]
+	var typed_dictionary: Dictionary[String, int] = {"a": 1}
+	var values := {
+		"StringName": &"a", "NodePath": ^"a/b",
+		"Vector2": Vector2(1, 2), "Vector2i": Vector2i(1, 2), "Vector3": Vector3(1, 2, 3), "Vector3i": Vector3i(1, 2, 3),
+		"Vector4": Vector4(1, 2, 3, 4), "Vector4i": Vector4i(1, 2, 3, 4),
+		"Rect2": Rect2(1, 2, 3, 4), "Rect2i": Rect2i(1, 2, 3, 4),
+		"Transform2D": Transform2D(1.0, Vector2(2, 3)), "Transform3D": Transform3D(Basis(), Vector3(1, 2, 3)),
+		"Plane": Plane(Vector3.UP, 2.0), "Quaternion": Quaternion(Vector3.UP, 1.0), "AABB": AABB(Vector3.ONE, Vector3.ONE),
+		"Basis": Basis(Vector3.UP, 1.0), "Projection": Projection.create_perspective(60.0, 1.0, 0.1, 10.0),
+		"Color": Color(0.25, 0.5, 1.0), "RID": RID(), "Callable": Callable(self, "gd_triple"), "Signal": tree_entered,
+		"Array": [1, "a"], "TypedArray": typed, "Dictionary": typed_dictionary,
+		"PackedByteArray": PackedByteArray([1, 2]), "PackedInt32Array": PackedInt32Array([1, 2]),
+		"PackedInt64Array": PackedInt64Array([1, 2]), "PackedFloat32Array": PackedFloat32Array([1.5]),
+		"PackedFloat64Array": PackedFloat64Array([1.5]), "PackedStringArray": PackedStringArray(["a"]),
+		"PackedVector2Array": PackedVector2Array([Vector2.ONE]), "PackedVector3Array": PackedVector3Array([Vector3.ONE]),
+		"PackedVector4Array": PackedVector4Array([Vector4.ONE]), "PackedColorArray": PackedColorArray([Color.RED]),
+		"GodotString": "texto",
+	}
+	var echo: Object = ClassDB.instantiate(&"TestTypeEcho")
+	var failures := []
+	for type in values:
+		var result = echo.call("echo" + type, values[type])
+		if typeof(result) != typeof(values[type]) or result != values[type]:
+			failures.append("%s: %s" % [type, result])
+	echo.free()
+	return ok(failures.is_empty(), failures)
+
+
+func t_nullable_builtins():
+	var echo: Object = ClassDB.instantiate(&"TestTypeEcho")
+	var nulls = echo.orNone(null, null)
+	var values = echo.orNone(Color.RED, 1)
+	echo.free()
+	return ok(nulls == "true,true" and values == "false,false", [nulls, values])
 
 
 func t_array_untyped():

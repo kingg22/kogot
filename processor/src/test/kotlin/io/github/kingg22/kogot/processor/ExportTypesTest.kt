@@ -139,6 +139,58 @@ class ExportTypesTest {
     }
 
     @Test
+    fun `a nullable parameter or property takes null, except a Variant`() = runKogotProcessor(
+        player(
+            """
+            @ExportMethod fun take(tint: Color?, raw: Variant?) {}
+            @Export var score: Long? = null
+            """,
+        ),
+    ) {
+        hasNoKogotDiagnostics()
+        generatedSourceFileWithPath("game/Player_Binding.kt").apply {
+            contains("if (isNullObjectArgument(rawArg0)) null else readArgumentOrNull<Color>(rawArg0)")
+            contains("val arg1 = readArgumentOrNull<Variant>(rawArg1)")
+            contains("obj.score = if (isNullObjectArgument(value)) null else readArgumentOrNull<Long>(value)")
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "Values<Long>|GodotArray<Long>",
+            "Values<Node?>|GodotArray<Node?>",
+            "ByName<Int>|Dictionary<String, Int>",
+            "Nested<Int>|GodotArray<GodotArray<Int>>",
+            "Same<Color>|Color",
+        ],
+    )
+    fun `a generic type alias keeps its type arguments`(declared: String, read: String) = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.ExportMethod
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.builtin.*
+        import io.github.kingg22.godot.api.core.Node
+
+        typealias Values<T> = GodotArray<T>
+        typealias ByName<V> = Dictionary<String, V>
+        typealias Nested<E> = Values<Values<E>>
+        typealias Same<T> = T
+
+        @Godot
+        class Player : Node() {
+            @ExportMethod fun take(value: $declared) {}
+        }
+        """,
+    ) {
+        hasNoKogotDiagnostics()
+        generatedSourceFileWithPath("game/Player_Binding.kt").contains("readArgumentOrNull<$read>(rawArg0)")
+    }
+
+    @Test
     fun `a Byte method signature is rejected`() = runKogotProcessor(
         player("@ExportMethod fun take(value: Byte) {}"),
     ) {
