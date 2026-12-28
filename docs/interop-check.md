@@ -46,7 +46,6 @@ El resto de las `*Extension` se despacha por completo.
 |---|---|---|
 | #245 | **crash** | Una llamada **tipada** de GDScript a un `@ExportMethod` (`var t := TestOne.new(); var r: int = t.addTwo(2, 3)`) crashea el motor con SIGSEGV: kogot registra los métodos con `ptrcall_func = null`. Pasa también con el `TestOne.addTwo` que ya existía, y dentro de una clase GDScript que hereda de Kotlin si sus parámetros tienen tipo. Las propiedades `@Export` y las señales no se ven afectadas. |
 | #246 | alta | La metadata de los métodos pone `class_name = <clase dueña>` en todos los argumentos y el retorno, y registra un parámetro `Variant` como `OBJECT`. GDScript **no parsea** un script que pase un `int`, `Color` o `Array` a un parámetro `Variant` si conoce el tipo del receptor, aunque sea inferido (`var t = InteropTarget.new()`). |
-| #247 | alta | Un parámetro `Long`, `Double`, `Color`, `Vector2i`, colección, `Dictionary` o `Packed*Array`, o un retorno `Variant`, genera un binding que no compila. Hoy los únicos tipos de parámetro que funcionan son `Int`, `Float`, `Boolean`, `String`, `Vector2`, `Vector3` y `Variant`. |
 | #248 | media | No se puede escribir un `@ExportMethod` que no devuelva nada (`Unit`), ni uno con parámetros o retorno de objeto. |
 | #249 | media | Los 37 virtuales de `*Extension` que no se despachan, en silencio. |
 | #250 | baja | `getValue<GodotArray<Long>>()` o `getValue<Dictionary<String, Long>>()` sobre un contenedor sin tipo lanza *"Expected class GodotArray but got class GodotArray"*, y GDScript lo reporta como *"Nonexistent function"*. |
@@ -55,8 +54,7 @@ El resto de las `*Extension` se despacha por completo.
 
 - Los objetos Kotlin se guardan en variables **sin tipo** y el objetivo principal se crea con `ClassDB.instantiate`. Con
   tipos, la escena no parsea (#246) o crashea (#245).
-- Los tipos que no compilan como parámetro entran por un parámetro `Variant` (#247), y en lugar de devolver objetos se
-  compara la identidad del lado Kotlin (#248).
+- En lugar de devolver objetos se compara la identidad del lado Kotlin (#248).
 - Las clases `*ServerExtension` no se instancian aquí: instanciar una reemplaza el singleton del motor (ver
   `docs/inheritance-matrix.md`).
 

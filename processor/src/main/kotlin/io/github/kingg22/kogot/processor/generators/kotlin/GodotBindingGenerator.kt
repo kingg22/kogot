@@ -22,6 +22,7 @@ import io.github.kingg22.kogot.processor.model.FunctionInfo
 import io.github.kingg22.kogot.processor.model.GodotPrimitives
 import io.github.kingg22.kogot.processor.model.PropertyInfo
 import io.github.kingg22.kogot.processor.model.SignalDeclaration
+import io.github.kingg22.kogot.processor.model.TypeInfo
 import io.github.kingg22.kogot.processor.model.engineBaseClassShortName
 import io.github.kingg22.kogot.processor.model.getExportedMethods
 import io.github.kingg22.kogot.processor.model.getParentClassShortName
@@ -191,6 +192,7 @@ class GodotBindingGenerator(
                 trampolineName = propGetterName,
                 propName = name,
                 classType = classType,
+                type = type,
             )
             typeSpecBuilder.addProperty(getterProperty)
 
@@ -200,7 +202,7 @@ class GodotBindingGenerator(
                     trampolineName = propSetterName!!,
                     propName = name,
                     classType = classType,
-                    variantType = variantType,
+                    type = type,
                 )
                 typeSpecBuilder.addProperty(setterProperty)
 
@@ -292,6 +294,7 @@ class GodotBindingGenerator(
         trampolineName: String,
         propName: String,
         classType: ClassName,
+        type: TypeInfo,
     ): PropertySpec {
         val initializer = CodeBlock
             .builder()
@@ -301,7 +304,7 @@ class GodotBindingGenerator(
             .beginControlFlow("if (returnValue != null)")
             // Frees the converted Variant once the engine has its copy (#219).
             .addStatement("val value = obj.%L", propName)
-            .addStatement("%M(returnValue, value.%M(), value)", COPY_RETURN_VARIANT, TO_VARIANT)
+            .addCopyReturnVariant("value", type)
             .endControlFlow()
             .addStatement("rError.%M()", CallErrorWritePtr)
             .endGuardedCall()
@@ -314,12 +317,30 @@ class GodotBindingGenerator(
             .build()
     }
 
+    /**
+     * Writes [source], a value of [type], into `returnValue`. A `Variant` is copied as it is (`nil` when it is `null`),
+     * and a `Short`, which has no `toVariant()` of its own, is widened: the generic conversion is experimental API.
+     */
+    private fun CodeBlock.Builder.addCopyReturnVariant(source: String, type: TypeInfo): CodeBlock.Builder {
+        val safe = if (type.isNullable) "?" else ""
+        val variant = when (type.qualifiedName) {
+            VARIANT_CLASS_NAME.canonicalName ->
+                if (type.isNullable) CodeBlock.of("%L ?: %T()", source, VARIANT_CLASS_NAME) else CodeBlock.of(source)
+
+            GodotPrimitives.SHORT -> CodeBlock.of("%L$safe.toLong().%M()", source, TO_VARIANT)
+
+            else -> CodeBlock.of("%L.%M()", source, TO_VARIANT)
+        }
+        return addStatement("%M(returnValue, %L, %L)", COPY_RETURN_VARIANT, variant, source)
+    }
+
     private fun generateSetterMethodTrampoline(
         trampolineName: String,
         propName: String,
         classType: ClassName,
-        variantType: String,
+        type: TypeInfo,
     ): PropertySpec {
+        val variantType = typeResolver.resolve(type.qualifiedName)
         val initializer = CodeBlock
             .builder()
             .beginControlFlow("%M { _, instancePtr, args, _, _, rError ->", STATIC_C_FUNCTION)
@@ -340,7 +361,7 @@ class GodotBindingGenerator(
                 "obj.%L = %M<%T>(value)",
                 propName,
                 READ_ARGUMENT_OR_NULL,
-                typeResolver.toKotlinPoetType(variantType),
+                type.toTypeName(),
             )
             .withIndent {
                 beginControlFlow("?: run")
@@ -424,11 +445,7 @@ class GodotBindingGenerator(
         val argNames = function.parameters.mapIndexed { index, parameter ->
             val variantType = typeResolver.resolve(parameter.type.qualifiedName)
             val isObject = parameter.type.godotClassName != null
-            val kotlinType = if (isObject) {
-                ClassName.bestGuess(parameter.type.qualifiedName)
-            } else {
-                typeResolver.toKotlinPoetType(variantType)
-            }
+            val kotlinType = parameter.type.toTypeName()
             val argName = "arg$index"
             // A nullable object takes `null` as it is; for anything else a value that cannot be read is an error.
             val nullCheck = if (isObject && parameter.type.isNullable) {
@@ -481,7 +498,7 @@ class GodotBindingGenerator(
             builder
                 .addStatement("val result = $callFormat", function.name)
                 .beginControlFlow("if (returnValue != null)")
-                .addStatement("%M(returnValue, result.%M(), result)", COPY_RETURN_VARIANT, TO_VARIANT)
+                .addCopyReturnVariant("result", function.returnType)
                 .endControlFlow()
         } else {
             builder.addStatement(callFormat, function.name)

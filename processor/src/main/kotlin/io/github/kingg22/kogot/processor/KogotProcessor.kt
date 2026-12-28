@@ -116,7 +116,7 @@ class KogotProcessor(environment: SymbolProcessorEnvironment) : SymbolProcessor 
                                 classInfo.lineNumber,
                                 0,
                             ),
-                            help = "Supported types: primitives (Int, Float, String, etc.) and Godot builtin types",
+                            help = "Supported types: primitives except Byte and Godot builtin types",
                             note = "This property will not appear in the Inspector",
                         ),
                     )
@@ -211,13 +211,15 @@ class KogotProcessor(environment: SymbolProcessorEnvironment) : SymbolProcessor 
     }
 }
 
-private fun isValidExportType(type: TypeInfo): Boolean =
-    GodotPrimitives.isPrimitive(type.qualifiedName) || type.isGodotBuiltin()
+/** `Byte` is not one: it is signed in Kotlin and unsigned in Godot, so no conversion exists (see `MustBeVariant`). */
+private fun isValidExportType(type: TypeInfo): Boolean = type.qualifiedName != GodotPrimitives.BYTE &&
+    (GodotPrimitives.isPrimitive(type.qualifiedName) || type.isGodotBuiltin())
 
 /** Methods, unlike `@Export` properties, also take and return engine and `@Godot` objects. */
 private fun isValidMethodType(type: TypeInfo): Boolean = isValidExportType(type) || type.godotClassName != null
 
-private const val METHOD_TYPES_HELP = "Supported types: primitives, Godot builtins, engine classes and @Godot classes"
+private const val METHOD_TYPES_HELP =
+    "Supported types: primitives except Byte, Godot builtins, engine classes and @Godot classes"
 
 private const val SIGNAL_NOTE = "This is a compile error: binding generation is aborted for the whole build until " +
     "it's fixed"

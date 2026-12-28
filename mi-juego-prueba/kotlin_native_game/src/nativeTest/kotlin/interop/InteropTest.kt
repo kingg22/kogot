@@ -57,7 +57,15 @@ class InteropTest {
 
     @Test fun vector3ArgumentsAndReturn() = gd("t_vector3")
 
-    @Test fun colorThroughVariantParameterAndReturn() = gd("t_color")
+    @Test fun colorArgumentAndReturn() = gd("t_color")
+
+    @Test fun int64AndDoubleArguments() = gd("t_wide_numbers")
+
+    @Test fun shortArgumentAndReturn() = gd("t_short")
+
+    @Test fun vector2iAndStringNameArguments() = gd("t_vector2i_string_name")
+
+    @Test fun variantReturn() = gd("t_variant_return")
 
     // endregion
 
@@ -295,6 +303,29 @@ func t_vector3():
 func t_color():
 	var inverted = target().invert(Color(0.25, 0.5, 1.0, 0.75))
 	return ok(inverted.is_equal_approx(Color(0.75, 0.5, 0.0, 0.75)), inverted)
+
+
+func t_wide_numbers():
+	var t = target()
+	var sum = t.addLongs(5000000000, 1)
+	return ok(sum == 5000000001 and t.addDoubles(0.1, 0.2) == 0.1 + 0.2, [sum, t.addDoubles(0.1, 0.2)])
+
+
+func t_short():
+	var next = target().nextShort(41)
+	return ok(next == 42, next)
+
+
+func t_vector2i_string_name():
+	var t = target()
+	var swapped = t.swapAxes(Vector2i(1, 2))
+	var upper = t.upper(&"abc")
+	return ok(swapped == Vector2i(2, 1) and upper == &"ABC" and typeof(upper) == TYPE_STRING_NAME, [swapped, upper])
+
+
+func t_variant_return():
+	var t = target()
+	return ok(t.echoVariant(42) == 42 and t.echoVariant("texto") == "texto" and t.echoVariant(null) == null, t.echoVariant(42))
 
 
 func t_array_untyped():

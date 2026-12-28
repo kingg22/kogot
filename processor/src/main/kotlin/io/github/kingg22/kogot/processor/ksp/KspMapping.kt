@@ -34,6 +34,10 @@ private const val BUILTIN_SIGNAL_FQN = "io.github.kingg22.godot.api.builtin.Sign
 private const val GODOT_OBJECT_FQN = "io.github.kingg22.godot.api.core.GodotObject"
 private const val GODOT_CLASS_FQN = "io.github.kingg22.godot.api.internal.GodotClass"
 private const val GODOT_ANNOTATION_FQN = "io.github.kingg22.godot.api.annotations.Godot"
+private val TYPED_COLLECTION_FQNS = setOf(
+    "io.github.kingg22.godot.api.builtin.GodotArray",
+    "io.github.kingg22.godot.api.builtin.Dictionary",
+)
 
 /**
  * Extension to convert KSClassDeclaration to ClassInfo.
@@ -239,7 +243,7 @@ fun KSType.toTypeInfo(): TypeInfo {
 fun KSPropertyDeclaration.toPropertyInfo(): PropertyInfo {
     // Delegated properties without an explicit type (`by signal<...>()`) resolve to the delegate's value type.
     val resolvedType = type.resolve()
-    val typeInfo = resolvedType.takeUnless { it.isError }?.toTypeInfo() ?: TypeInfo(UNKNOWN, UNKNOWN)
+    val typeInfo = resolvedType.takeUnless { it.isError }?.toSignatureTypeInfo() ?: TypeInfo(UNKNOWN, UNKNOWN)
     val annotations = this.annotations.map { it.toAnnotationInfo() }.toList()
     val modifiers = this.modifiers.map { it.name }.toSet()
 
@@ -334,13 +338,21 @@ private fun KSType.isGodotObject(): Boolean {
 }
 
 /**
- * The type of a method parameter or return. A Godot object is read through its type aliases and carries its Godot
- * class name; a class that is not registered itself (neither an engine class nor `@Godot`) gets none, because the
- * engine never hands back an instance of it. Anything else is mapped as written.
+ * The type of an exported property, method parameter or return, read through its type aliases. A typed collection
+ * keeps its element types. A Godot object carries its Godot class name; a class that is not registered itself (neither
+ * an engine class nor `@Godot`) gets none, because the engine never hands back an instance of it.
  */
 private fun KSType.toSignatureTypeInfo(): TypeInfo {
     val expanded = expandTypeAliases()
-    if (!expanded.isGodotObject()) return toTypeInfo()
+    if (!expanded.isGodotObject()) {
+        val typeInfo = expanded.toTypeInfo()
+        if (typeInfo.qualifiedName !in TYPED_COLLECTION_FQNS) return typeInfo
+        return typeInfo.copy(
+            typeArguments = expanded.arguments.map { argument ->
+                argument.type?.resolve()?.takeUnless { it.isError }?.toSignatureTypeInfo() ?: TypeInfo.STAR
+            },
+        )
+    }
     val isRegistered = expanded.declaration.annotations.any {
         it.annotationType.resolve().declaration.qualifiedName?.asString() in
             setOf(GODOT_ANNOTATION_FQN, GODOT_CLASS_FQN)

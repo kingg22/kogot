@@ -12,7 +12,12 @@ data class TypeInfo(
     val typeArguments: List<TypeInfo> = emptyList(),
     /** For an `@ExportMethod` parameter or return that is a Godot object: the class name Godot registers it under. */
     val godotClassName: String? = null,
-)
+) {
+    companion object {
+        /** A star-projected type argument. */
+        val STAR = TypeInfo("*", "*")
+    }
+}
 
 /**
  * Common Godot primitive type names.

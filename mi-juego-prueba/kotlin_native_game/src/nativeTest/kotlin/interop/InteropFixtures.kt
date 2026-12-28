@@ -22,6 +22,7 @@ import io.github.kingg22.godot.api.builtin.Variant
 import io.github.kingg22.godot.api.builtin.VariantArray
 import io.github.kingg22.godot.api.builtin.VariantDictionary
 import io.github.kingg22.godot.api.builtin.Vector2
+import io.github.kingg22.godot.api.builtin.Vector2i
 import io.github.kingg22.godot.api.builtin.Vector3
 import io.github.kingg22.godot.api.builtin.from
 import io.github.kingg22.godot.api.builtin.getValue
@@ -53,11 +54,6 @@ import kotlinx.cinterop.UByteVar
 /**
  * Calls in both directions: GDScript to Kotlin through `@ExportMethod`, `@Export` and a `@RegisterSignal` signal emitted
  * from Kotlin to a GDScript handler; Kotlin to GDScript through `Object.call` on a GDScript object.
- *
- * Parameters only use the types the processor reads correctly today (`Int`, `Float`, `Boolean`, `String`, `Vector2`,
- * `Vector3`) and `Variant`, which carries everything else (collections, colours, objects). A `Long`, `Double`, `Color`,
- * collection or packed-array parameter generates a binding that does not compile, and so does a `Variant` return (#247).
- * Objects and `Unit` returns work (#248).
  */
 @Godot
 class TestInteropTarget(nativePtr: COpaquePointer) :
@@ -101,17 +97,13 @@ class TestInteropTarget(nativePtr: COpaquePointer) :
     fun cross(a: Vector3, b: Vector3): Vector3 = a.cross(b)
 
     @ExportMethod
-    fun invert(color: Variant): Color {
-        val value = color.getValue<Color>()
-        return Color(1.0 - value.r, 1.0 - value.g, 1.0 - value.b, value.a.toDouble())
-    }
+    fun invert(color: Color): Color = Color(1.0 - color.r, 1.0 - color.g, 1.0 - color.b, color.a.toDouble())
 
     @ExportMethod
-    fun sumArray(values: Variant): Long =
-        values.getValue<VariantArray>().use { array -> array.sumOf { it.getValue<Long>() } }
+    fun sumArray(values: VariantArray): Long = values.use { array -> array.sumOf { it.getValue<Long>() } }
 
     @ExportMethod
-    fun sumTyped(values: Variant): Long = values.getValue<GodotArray<Long>>().use { it.sum() }
+    fun sumTyped(values: GodotArray<Long>): Long = values.use { it.sum() }
 
     @ExportMethod
     fun makeArray(count: Int): VariantArray {
@@ -123,13 +115,13 @@ class TestInteropTarget(nativePtr: COpaquePointer) :
 
     /** Godot arrays are references: the caller must see the element appended here. Returns the new size. */
     @ExportMethod
-    fun appendTo(values: Variant): Long = values.getValue<VariantArray>().use { array ->
+    fun appendTo(values: VariantArray): Long = values.use { array ->
         array.append(99L)
         array.size.toLong()
     }
 
     @ExportMethod
-    fun describe(map: Variant): String = map.getValue<VariantDictionary>().use { dictionary ->
+    fun describe(map: VariantDictionary): String = map.use { dictionary ->
         dictionary.entries
             .map { (key, value) -> key.toString() to value.toString() }
             .sortedBy { it.first }
@@ -143,7 +135,7 @@ class TestInteropTarget(nativePtr: COpaquePointer) :
     }
 
     @ExportMethod
-    fun doubled(values: Variant): PackedInt32Array = values.getValue<PackedInt32Array>().use { source ->
+    fun doubled(values: PackedInt32Array): PackedInt32Array = values.use { source ->
         val result = PackedInt32Array()
         for (i in 0 until source.size()) {
             val _ = result.append(source.get(i) * 2)
@@ -157,7 +149,7 @@ class TestInteropTarget(nativePtr: COpaquePointer) :
 
     /**
      * Object identity across the boundary, seen from Kotlin: the object GDScript passed is the very same Kotlin
-     * instance as the parent node. (A `Variant` return, the only way to return an object, does not compile yet: #247.)
+     * instance as the parent node.
      */
     @ExportMethod
     fun isParent(value: Variant): Boolean = value.toObjectOrNull() === getParent()
@@ -177,6 +169,24 @@ class TestInteropTarget(nativePtr: COpaquePointer) :
 
     @ExportMethod
     fun parentNode(): Node = getParent()
+
+    @ExportMethod
+    fun addLongs(a: Long, b: Long): Long = a + b
+
+    @ExportMethod
+    fun addDoubles(a: Double, b: Double): Double = a + b
+
+    @ExportMethod
+    fun nextShort(value: Short): Short = (value + 1).toShort()
+
+    @ExportMethod
+    fun swapAxes(vector: Vector2i): Vector2i = Vector2i(vector.y.toLong(), vector.x.toLong())
+
+    @ExportMethod
+    fun upper(name: StringName): StringName = name.toString().uppercase().toStringName()
+
+    @ExportMethod
+    fun echoVariant(value: Variant): Variant = value
 
     @ExportMethod
     fun resetCounter() {

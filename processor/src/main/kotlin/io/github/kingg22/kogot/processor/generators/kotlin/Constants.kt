@@ -70,8 +70,6 @@ val COPY_RETURN_VARIANT = MemberName(GODOT_INTERNAL_BINDING_PKG, "copyReturnVari
 val READ_ARGUMENT_OR_NULL = MemberName(GODOT_INTERNAL_BINDING_PKG, "readArgumentOrNull")
 val READ_OBJECT_ARGUMENT_OR_NULL = MemberName(GODOT_INTERNAL_BINDING_PKG, "readObjectArgumentOrNull")
 val IS_NULL_OBJECT_ARGUMENT = MemberName(GODOT_INTERNAL_BINDING_PKG, "isNullObjectArgument")
-val VECTOR2_CLASS_NAME = ClassName("$GODOT_PKG.api.builtin", "Vector2")
-val VECTOR3_CLASS_NAME = ClassName("$GODOT_PKG.api.builtin", "Vector3")
 
 val CREATE_INSTANCE_FUN = MemberName(GODOT_INTERNAL_BINDING_PKG, "createInstanceFunc")
 

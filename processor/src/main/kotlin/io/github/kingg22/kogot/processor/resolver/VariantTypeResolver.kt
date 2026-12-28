@@ -1,36 +1,25 @@
 package io.github.kingg22.kogot.processor.resolver
 
-import com.squareup.kotlinpoet.BOOLEAN
-import com.squareup.kotlinpoet.ClassName
-import com.squareup.kotlinpoet.FLOAT
-import com.squareup.kotlinpoet.INT
-import com.squareup.kotlinpoet.STRING
-import io.github.kingg22.kogot.processor.generators.kotlin.VARIANT_CLASS_NAME
-import io.github.kingg22.kogot.processor.generators.kotlin.VECTOR2_CLASS_NAME
-import io.github.kingg22.kogot.processor.generators.kotlin.VECTOR3_CLASS_NAME
 import io.github.kingg22.kogot.processor.model.GodotPrimitives
 
 /**
- * Maps Kotlin/Godot qualified type names to Godot's `Variant.Type` enum entry names,
- * and maps those entry names back to the KotlinPoet type used to read/write the value.
+ * Maps Kotlin/Godot qualified type names to Godot's `Variant.Type` enum entry names. The mapping is one way: several
+ * Kotlin types share an entry, so a value is read with its own Kotlin type, never one derived from the entry.
  */
 interface VariantTypeResolver {
     /** Resolves a Kotlin qualified type name to a `Variant.Type` enum entry name, e.g. "INT", "VECTOR2". */
     fun resolve(qualifiedName: String): String
-
-    /** Resolves a `Variant.Type` enum entry name to the KotlinPoet type used for `Variant.getValueOrNull<T>()`. */
-    fun toKotlinPoetType(variantType: String): ClassName
 }
 
 class DefaultVariantTypeResolver : VariantTypeResolver {
     override fun resolve(qualifiedName: String): String = when (qualifiedName) {
-        GodotPrimitives.INT, GodotPrimitives.LONG -> "INT"
+        GodotPrimitives.INT, GodotPrimitives.LONG, GodotPrimitives.SHORT -> "INT"
 
         GodotPrimitives.FLOAT, GodotPrimitives.DOUBLE -> "FLOAT"
 
         GodotPrimitives.BOOLEAN -> "BOOL"
 
-        GodotPrimitives.STRING -> "STRING"
+        GodotPrimitives.STRING, "io.github.kingg22.godot.api.builtin.GodotString" -> "STRING"
 
         "io.github.kingg22.godot.api.builtin.Vector2" -> "VECTOR2"
 
@@ -104,15 +93,5 @@ class DefaultVariantTypeResolver : VariantTypeResolver {
         "io.github.kingg22.godot.api.builtin.PackedVector4Array" -> "PACKED_VECTOR4_ARRAY"
 
         else -> "OBJECT"
-    }
-
-    override fun toKotlinPoetType(variantType: String): ClassName = when (variantType) {
-        "INT" -> INT
-        "FLOAT" -> FLOAT
-        "BOOL" -> BOOLEAN
-        "STRING" -> STRING
-        "VECTOR2" -> VECTOR2_CLASS_NAME
-        "VECTOR3" -> VECTOR3_CLASS_NAME
-        else -> VARIANT_CLASS_NAME
     }
 }

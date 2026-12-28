@@ -21,3 +21,6 @@ annotation class RegisterSignal(vararg val params: Param = [], val name: String 
 }
 
 annotation class ExportMethod
+
+@Target(AnnotationTarget.PROPERTY)
+annotation class Export
