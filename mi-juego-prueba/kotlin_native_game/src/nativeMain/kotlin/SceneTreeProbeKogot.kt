@@ -9,7 +9,6 @@ import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.core.node.Label
 import io.github.kingg22.godot.api.core.node.Node2D
 import io.github.kingg22.godot.api.core.node.Sprite2D
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi
@@ -17,7 +16,7 @@ import kotlin.time.TimeSource
 
 private const val ROUNDS = 30
 
-@Godot class SceneTreeProbeKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
+@Godot class SceneTreeProbeKogot : Node2D() {
     private var sink = 0.0
 
     /** Does nothing: called from GDScript to time the exported method trampoline. */

@@ -17,7 +17,6 @@ import io.github.kingg22.godot.api.core.refcounted.RandomNumberGenerator
 import io.github.kingg22.godot.api.core.refcounted.Texture2D
 import io.github.kingg22.godot.api.singleton.ResourceLoader
 import io.github.kingg22.godot.binding.instantiate
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.math.PI
 import kotlin.math.abs
@@ -70,7 +69,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     this.speed = speed
 }
 
-@Godot class BunnymarkComputationKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
+@Godot class BunnymarkComputationKogot : Node2D() {
     private class Bunny(
         var position: Vector2,
         val center: Vector2,
@@ -148,7 +147,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 }
 
-@Godot class BunnymarkDrawTextureKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
+@Godot class BunnymarkDrawTextureKogot : Node2D() {
     private class Bunny(position: Vector2, speed: Vector2) : Motion(position, speed)
 
     private val bunnies = mutableListOf<Bunny>()
@@ -188,7 +187,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 }
 
-@Godot class BunnymarkSceneTreeKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
+@Godot class BunnymarkSceneTreeKogot : Node2D() {
     private val bunnySpeeds = mutableListOf<Vector2>()
     private val label = Label()
     private val bunnies = Node2D()
@@ -246,7 +245,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 }
 
-@Godot class BunnyKogot(nativePtr: COpaquePointer) : Sprite2D(nativePtr) {
+@Godot class BunnyKogot : Sprite2D() {
     var speed = Vector2.ZERO
     private val bounceRandom = RandomNumberGenerator()
     private val motion = Motion(Vector2.ZERO, Vector2.ZERO)
@@ -265,7 +264,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 }
 
-@Godot class BunnymarkScriptsKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
+@Godot class BunnymarkScriptsKogot : Node2D() {
     private val spawnRandom = RandomNumberGenerator()
     private var spawned = 0uL
     private val bunnyTexture = loadBunnyTexture()
@@ -311,7 +310,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 }
 
-@Godot class BunnymarkSpritesKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
+@Godot class BunnymarkSpritesKogot : Node2D() {
     private class Bunny(val sprite: Sprite2D, speed: Vector2) : Motion(Vector2.ZERO, speed)
 
     private val bunnies = mutableListOf<Bunny>()

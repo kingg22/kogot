@@ -11,7 +11,6 @@ import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.refcounted.Mesh
 import io.github.kingg22.godot.api.singleton.Os
 import io.github.kingg22.godot.binding.instantiate
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +18,7 @@ import kotlin.test.assertTrue
 
 /** A mesh whose `_surface_get_arrays` returns a fresh [VariantArray] with two elements on every call. */
 @Godot
-class VirtualReturnProbeMesh(nativePtr: COpaquePointer) : Mesh(nativePtr) {
+class VirtualReturnProbeMesh : Mesh() {
     override fun _surfaceGetArrays(index: Int): VariantArray {
         val arrays = VariantArray()
         Variant.from(7L).use { arrays.add(it) }

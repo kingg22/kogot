@@ -64,7 +64,6 @@ import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.core.refcounted.StreamPeerExtension
 import io.github.kingg22.godot.api.signal.emit
 import io.github.kingg22.godot.api.signal.signal
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.IntVar
@@ -80,8 +79,8 @@ import kotlinx.cinterop.UByteVar
  * from Kotlin to a GDScript handler; Kotlin to GDScript through `Object.call` on a GDScript object.
  */
 @Godot
-class TestInteropTarget(nativePtr: COpaquePointer) :
-    Node(nativePtr),
+class TestInteropTarget :
+    Node(),
     GodotNotification {
     @Export var counter: Int = 0
 
@@ -359,7 +358,7 @@ class TestTypeEcho(nativePtr: COpaquePointer) : Node(nativePtr) {
  * Kotlin. Format: width and height as 32-bit integers, then one RGBA8 colour that fills the image.
  */
 @Godot
-class TestKotlinImageLoader(nativePtr: COpaquePointer) : ImageFormatLoaderExtension(nativePtr) {
+class TestKotlinImageLoader : ImageFormatLoaderExtension() {
     private var loads = 0
 
     override fun _getRecognizedExtensions(): PackedStringArray =
@@ -394,7 +393,7 @@ class TestKotlinImageLoader(nativePtr: COpaquePointer) : ImageFormatLoaderExtens
  * (Kotlin to GDScript with the original arguments), and returns `ERR_UNAVAILABLE` for a method named `fail`.
  */
 @Godot
-class TestKotlinMultiplayer(nativePtr: COpaquePointer) : MultiplayerAPIExtension(nativePtr) {
+class TestKotlinMultiplayer : MultiplayerAPIExtension() {
     private var lastRpc = ""
     private var polls = 0
 
@@ -440,7 +439,7 @@ class TestKotlinMultiplayer(nativePtr: COpaquePointer) : MultiplayerAPIExtension
  * (`uint8_t*`) and are not dispatched (#249): `_getData` compiles as an override, but Godot never calls it.
  */
 @Godot
-class TestKotlinStreamPeer(nativePtr: COpaquePointer) : StreamPeerExtension(nativePtr) {
+class TestKotlinStreamPeer : StreamPeerExtension() {
     private var getDataCalls = 0
 
     override fun _getAvailableBytes(): Int = 5

@@ -11,6 +11,7 @@ import io.github.kingg22.godot.api.utils.GD
 import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.castTo
 import io.github.kingg22.godot.internal.binding.InternalBinding
+import io.github.kingg22.godot.internal.binding.temporaryRefCounted
 import io.github.kingg22.godot.test.downcast.DowncastResource
 import io.github.kingg22.godot.test.leak.settleCleaners
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -58,9 +59,9 @@ class RefCountedOwnershipTest {
             // The raw pointer, without a wrapper: `toObject()` would build the canonical wrapper (which owns a
             // reference of its own since #206) and the cast below would then reuse it instead of taking one.
             val ptr = owner.toObjectRawPtr()
-            val baseline = RefCounted(ptr).getReferenceCount()
+            val baseline = temporaryRefCounted(ptr).getReferenceCount()
             val cast = ptr.castTo<Image>()
-            val withWrapper = RefCounted(ptr).getReferenceCount()
+            val withWrapper = temporaryRefCounted(ptr).getReferenceCount()
             assertEquals(baseline + 1, withWrapper, "baseline=$baseline, with wrapper=$withWrapper")
             assertEquals(ptr, cast.rawPtr, "the cast built another object")
         } finally {

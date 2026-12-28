@@ -12,7 +12,6 @@ import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.internal.binding.ObjectBinding
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +19,7 @@ import kotlin.test.assertTrue
 
 /** A node with an `@ExportMethod` to call by name through the engine. */
 @Godot
-class CallableProbe(nativePtr: COpaquePointer) : Node(nativePtr) {
+class CallableProbe : Node() {
     @ExportMethod
     fun addTwo(a: Int, b: Int): Int = a + b
 }

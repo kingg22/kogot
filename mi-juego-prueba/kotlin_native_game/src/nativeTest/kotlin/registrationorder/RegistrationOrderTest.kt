@@ -7,7 +7,6 @@ import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.singleton.ClassDB
 import io.github.kingg22.godot.test.assertKnownBug
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertNull
@@ -25,16 +24,16 @@ import kotlin.test.assertNull
  */
 
 @Godot
-open class OrderParentFirst(nativePtr: COpaquePointer) : Node(nativePtr)
+open class OrderParentFirst : Node()
 
 @Godot
-class OrderChildLast(nativePtr: COpaquePointer) : OrderParentFirst(nativePtr)
+class OrderChildLast : OrderParentFirst()
 
 @Godot
-class OrderChildFirst(nativePtr: COpaquePointer) : OrderParentLast(nativePtr)
+class OrderChildFirst : OrderParentLast()
 
 @Godot
-open class OrderParentLast(nativePtr: COpaquePointer) : Node(nativePtr)
+open class OrderParentLast : Node()
 
 /** Checks that both hierarchies are registered with the right parent; the child-first one is red until #254. */
 class RegistrationOrderTest {

@@ -23,7 +23,6 @@ import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.singleton.Os
 import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.internal.binding.ObjectBinding
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +33,7 @@ private const val TAG = "NativeLeakTest"
 
 /** An `@Export` property and an `@ExportMethod` with an argument, to measure their trampolines (#219). */
 @Godot
-class LeakTestProbe(nativePtr: COpaquePointer) : Node(nativePtr) {
+class LeakTestProbe : Node() {
     @Export var level: Int = 0
 
     @ExportMethod
@@ -43,7 +42,7 @@ class LeakTestProbe(nativePtr: COpaquePointer) : Node(nativePtr) {
 
 /** A `@Godot` class with an `@Export` getter and an `@ExportMethod` return value to measure (#219). */
 @Godot
-class LeakTestBase(nativePtr: COpaquePointer) : Node(nativePtr) {
+class LeakTestBase : Node() {
     @Export var baseValue: Int = 3
 
     @ExportMethod

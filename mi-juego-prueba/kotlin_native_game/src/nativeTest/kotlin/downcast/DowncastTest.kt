@@ -27,7 +27,6 @@ import io.github.kingg22.godot.castTo
 import io.github.kingg22.godot.castToOrNull
 import io.github.kingg22.godot.internal.binding.BindingProcAddressHolder
 import io.github.kingg22.godot.internal.binding.ObjectBinding
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,7 +45,7 @@ object DowncastCounters {
 }
 
 @Godot
-class DowncastNode(nativePtr: COpaquePointer) : Node(nativePtr) {
+class DowncastNode : Node() {
     init {
         DowncastCounters.node++
     }
@@ -57,7 +56,7 @@ class DowncastNode(nativePtr: COpaquePointer) : Node(nativePtr) {
  * inherits (a virtual override, a method, a property, a signal), so the tests see that Derived gets them all.
  */
 @Godot
-open class DowncastBase(nativePtr: COpaquePointer) : Node(nativePtr) {
+open class DowncastBase : Node() {
     init {
         DowncastCounters.base++
     }
@@ -76,10 +75,10 @@ open class DowncastBase(nativePtr: COpaquePointer) : Node(nativePtr) {
 }
 
 @Godot
-class DowncastDerived(nativePtr: COpaquePointer) : DowncastBase(nativePtr)
+class DowncastDerived : DowncastBase()
 
 @Godot
-class DowncastResource(nativePtr: COpaquePointer) : Resource(nativePtr) {
+class DowncastResource : Resource() {
     init {
         DowncastCounters.resource++
     }
@@ -357,4 +356,4 @@ class DowncastTest {
 
 /** Stands for the `probe_mesh.tres` resource of the live check in [DowncastTest.classNames]. */
 @Godot
-class DowncastProbeMesh(nativePtr: COpaquePointer) : Mesh(nativePtr)
+class DowncastProbeMesh : Mesh()

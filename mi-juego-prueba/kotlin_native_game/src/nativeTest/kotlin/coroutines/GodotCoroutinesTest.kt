@@ -19,7 +19,6 @@ import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.MainThread
 import io.github.kingg22.godot.internal.binding.ObjectBinding
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -40,8 +39,8 @@ import kotlin.time.TimeSource
 
 /** A node with the two signals the `await` adapters are tested against. */
 @Godot
-class CoroutineProbe(nativePtr: COpaquePointer) :
-    Node(nativePtr),
+class CoroutineProbe :
+    Node(),
     GodotNotification {
     @RegisterSignal
     val progress by signal<(value: Long) -> Unit>()

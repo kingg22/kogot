@@ -13,7 +13,6 @@ import io.github.kingg22.godot.api.core.refcounted.Texture2D
 import io.github.kingg22.godot.api.singleton.Engine
 import io.github.kingg22.godot.api.singleton.ResourceLoader
 import io.github.kingg22.godot.binding.instantiate
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
 import platform.posix.getenv
@@ -27,7 +26,7 @@ private const val SPRITE_COUNT = 20_000
 /** `KOGOT_BENCH=1` makes the run unattended: one `KOGOT_BENCH {json}` stdout line, then the tree quits. */
 private val benchMode = getenv("KOGOT_BENCH")?.toKString() == "1"
 
-@Godot class SpriteBench(nativePtr: COpaquePointer) : Node2D(nativePtr) {
+@Godot class SpriteBench : Node2D() {
     private val frameTimes = DoubleArray(FRAME_COUNT) { 0.0 }
     private var currentFrame = 0
     private var frameIndex = 0
