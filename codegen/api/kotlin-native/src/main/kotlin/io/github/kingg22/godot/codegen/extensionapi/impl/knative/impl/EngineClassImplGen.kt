@@ -35,6 +35,9 @@ import io.github.kingg22.godot.codegen.types.KOTLIN_NATIVE_CLEANER
  * | `internal (chain: ConstructorChain)` | generated subclasses, wrappers and singletons | nothing but chaining  |
  * | `public ()`                          | user code and `@Godot` subclasses             | creates the object if there is none to claim |
  *
+ * A class Godot cannot instantiate has its no-arg constructor `internal`, so extending or constructing it from user
+ * code does not compile.
+ *
  * Singletons only get the first one (`private` unless they can be extended), used by their companion `instance`.
  *
  * To wrap an existing object, the constructor runs inside `ConstructionContext.wrapping(ptr, Class::class)`.
@@ -120,6 +123,7 @@ class EngineClassImplGen {
     private fun publicConstructor(cls: ResolvedEngineClass, className: ClassName): FunSpec {
         val constructor = FunSpec
             .constructorBuilder()
+            .apply { if (!cls.raw.isInstantiable && cls.raw.inherits != null) addModifiers(KModifier.INTERNAL) }
             .callThisConstructor(CodeBlock.of("%T", CONSTRUCTOR_CHAIN))
             .beginControlFlow("if (%N(%S, %T::class))", CREATE_NATIVE_OBJECT, cls.shortName, className)
         // A RefCounted comes back with a refcount of 1 that the caller owns: the wrapper adopts it.

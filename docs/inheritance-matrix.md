@@ -5,7 +5,7 @@ Dos preguntas distintas:
 
 1. **¿Qué permite Godot?** Una extensión mínima en C, sin kogot ([`research/inheritance-matrix/matrix.c`](research/inheritance-matrix/matrix.c)),
    registra una clase `KX_<Padre>` por cada clase del motor y la instancia.
-2. **¿Qué permite kogot?** Una clase `@Godot class Matrix<Padre>(nativePtr) : <Padre>(nativePtr)` por cada clase que la API
+2. **¿Qué permite kogot?** Una clase `@Godot class Matrix<Padre> : <Padre>()` por cada clase que la API
    generada deja extender (`InheritanceMatrix.kt`, generado por `mi-juego-prueba/tools/generate_inheritance_matrix.py`
    en el source set de tests), compilada con KSP y comprobada dentro de Godot por `InheritanceTest`.
 
@@ -13,8 +13,8 @@ Dos preguntas distintas:
 
 | Lo que genera kogot | Clases | Godot acepta como padre | ¿Correcto? |
 |---|---|---|---|
-| `open` + constructor `(nativePtr)` público | 878 (811 core, 67 editor) | 875. Las 3 que no son solo de Android (`JavaClass`, `JavaObject`, `JNISingleton`) | Sí, salvo #239, #240 y #241 |
-| `open` + constructor `internal` (no instanciables con hijas: `CanvasItem`, `CollisionObject2D`, `Light2D`, `Shape2D`, `InputEvent`, `Viewport`, ...) | 80 | ninguna: *"cannot extend native abstract class"* | Sí: Kotlin las rechaza al compilar (mensaje poco claro, #243) |
+| `open` + constructor sin argumentos público | 878 (811 core, 67 editor) | 875. Las 3 que no son solo de Android (`JavaClass`, `JavaObject`, `JNISingleton`) | Sí, salvo #239, #240 y #241 |
+| `open` + constructor sin argumentos `internal` (no instanciables con hijas: `CanvasItem`, `CollisionObject2D`, `Light2D`, `Shape2D`, `InputEvent`, `Viewport`, ...) | 80 | ninguna: *"cannot extend native abstract class"* | Sí: Kotlin las rechaza al compilar (mensaje poco claro, #243) |
 | `final` | 37 | solo las 7 de `Tween` / `*Tweener` | Sí: esas solo se crean con `Node.createTween()` |
 | singletons | 41 | 26 (`OS`, `Engine`, `ClassDB`, ...) | Sí: heredar un singleton no tiene sentido; las extensiones usan las `*Extension` (`PhysicsServer2DExtension`, ...) |
 

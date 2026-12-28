@@ -24,11 +24,16 @@ class EngineClassImplGenTest {
     }
     private val testContext: Context = EmptyContext(NoOpPackageRegistry("test.api"))
 
-    private fun engineClass(name: String, inherits: String?, singleton: Boolean = false) = ResolvedEngineClass(
+    private fun engineClass(
+        name: String,
+        inherits: String?,
+        singleton: Boolean = false,
+        instantiable: Boolean = true,
+    ) = ResolvedEngineClass(
         raw = EngineClass(
             name = name,
             isRefcounted = false,
-            isInstantiable = true,
+            isInstantiable = instantiable,
             apiType = "core",
             inherits = inherits,
         ),
@@ -84,6 +89,14 @@ class EngineClassImplGenTest {
             code.contains("if (kogotCreateNativeObject(\"Node\", Node::class)) { finishConstruction(this) }"),
             code,
         )
+    }
+
+    @Test
+    fun `a class Godot cannot instantiate has no public constructor`() {
+        val code = generate(engineClass("CanvasItem", "Node", instantiable = false))
+
+        assertTrue(code.contains("internal constructor() : this(ConstructorChain)"), code)
+        assertFalse(code.contains("public constructor()"), code)
     }
 
     @Test

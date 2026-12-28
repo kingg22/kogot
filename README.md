@@ -66,7 +66,7 @@ class GodotString(rawPtr: COpaquePointer?) : GodotNative, AutoCloseable {
 }
 
 // Generated Node class with full Godot API projection
-public open class Node(nativePtr: COpaquePointer) : GodotObject(nativePtr) {
+public open class Node : GodotObject {
     public var name: StringName
     public var uniqueNameInOwner: Boolean
     public var sceneFilePath: GodotString
@@ -77,7 +77,8 @@ public open class Node(nativePtr: COpaquePointer) : GodotObject(nativePtr) {
 ## User Annotations
 
 ```kotlin
-@Godot class MyNode(nativePtr: COpaquePointer) : Node(nativePtr) {
+// No constructor parameters: Godot creates the object. From Kotlin, use instantiate<MyNode>().
+@Godot class MyNode : Node() {
     @Export var health: Int = 100
 
     companion object {

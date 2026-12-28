@@ -17,7 +17,7 @@ package io.github.kingg22.godot.api
  *
  * ```kotlin
  * @Godot
- * class MyNode(nativePtr: COpaquePointer) : Node(nativePtr), GodotNotification {
+ * class MyNode : Node(), GodotNotification {
  *     private val actionName = "jump".toStringName()
  *
  *     override fun _notification(what: Int) {
