@@ -79,3 +79,24 @@ How that splits between allocations, call marshalling and GC is not measured her
 `main` was not rebuilt that day; its 18.27 ms above comes from the earlier run, with GDScript then at 3.58.
 
 Only `Vector2` changed. Code that works with `Vector3`, `Color`, `Transform2D` or any other builtin still allocates.
+
+## Bunnymark
+
+The five benchmarks of `utopia-rise/godot-kotlin-jvm` (`harness/bunnymark`, MIT): GDScript originals in
+`mi-juego-prueba/bunnymark/`, the kogot port in `Bunnymark.kt`. The score is the number of bunnies held at 60 fps.
+
+```bash
+GODOT_BIN=/path/to/Godot tools/benchmark/run-bunnymark.sh BunnymarkSprites kogot   # add --headless for no window
+```
+
+2026-12-27, Apple M5, official Godot 4.7.2 (editor binary, not an exported release as upstream uses), project settings
+of `mi-juego-prueba`, no warm-up, mean of 3 runs. Includes the ptrcall width fix; kogot numbers measured before it are
+invalid.
+
+| Benchmark   | Window: GDScript | Window: kogot | Headless: GDScript | Headless: kogot |
+|-------------|------------------|---------------|--------------------|-----------------|
+| SceneTree   | 34 383           | 6 505         | 68 675             | 8 066           |
+| Sprites     | 33 008           | 31 611        | 60 298             | 59 119          |
+| DrawTexture | 55 746           | 32 805        | 85 283             | 45 929          |
+| Scripts     | 33 038           | 23 069        | 66 401             | 42 064          |
+| Computation | 21 895           | 30 116        | 32 051             | 44 859          |
