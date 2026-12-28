@@ -3,6 +3,7 @@ package io.github.kingg22.godot.sample
 import io.github.kingg22.godot.api.builtin.StringName
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.singleton.ClassDB
+import io.github.kingg22.godot.internal.binding.ConstructionContext
 import io.github.kingg22.godot.internal.binding.BindingProcAddressHolder
 import io.github.kingg22.godot.internal.binding.ConstructionContext
 import io.github.kingg22.godot.internal.binding.InternalBinding

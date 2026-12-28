@@ -243,7 +243,7 @@ class TestInteropTarget :
  * processor tests run on the JVM and cannot), and one call per type checks the value survives both directions.
  */
 @Godot
-class TestTypeEcho(nativePtr: COpaquePointer) : Node(nativePtr) {
+class TestTypeEcho : Node() {
     @ExportMethod
     fun echoStringName(value: StringName): StringName = value
 
