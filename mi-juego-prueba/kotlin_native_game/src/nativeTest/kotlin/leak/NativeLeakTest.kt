@@ -76,7 +76,8 @@ class NativeLeakTest {
     /** #214 */
     @Test
     fun nodeConstructorDoesNotLeak() {
-        assertNoGrowth("Node() constructor (#214)", TAG) { ObjectBinding.destroyRaw(Node().rawPtr) }
+        // Collects first: a destroyed object's wrapper stays on the C heap until the GC runs, which is not a leak.
+        assertNoGrowth("Node() constructor (#214)", TAG, collect = true) { ObjectBinding.destroyRaw(Node().rawPtr) }
     }
 
     // endregion
@@ -205,7 +206,8 @@ class NativeLeakTest {
     @Test
     fun addUserSignalDefaultArgumentsDoNotLeak() {
         val signal = "default_probe".toGodotString()
-        assertNoGrowth("addUserSignal(name) with its default arguments array (#232)", TAG) {
+        // Collects first, as nodeConstructorDoesNotLeak does.
+        assertNoGrowth("addUserSignal(name) with its default arguments array (#232)", TAG, collect = true) {
             val node = Node()
             node.addUserSignal(signal)
             ObjectBinding.destroyRaw(node.rawPtr)
