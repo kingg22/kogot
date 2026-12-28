@@ -749,7 +749,11 @@ class GodotBindingGenerator(
                         withIndent {
                             addStatement("%S,", classInfo.shortName)
                             addStatement("%S,", classInfo.getParentClassShortName() ?: "Object")
-                            addStatement("factory = ::%T,", ClassName.bestGuess(classInfo.qualifiedName))
+                            addStatement(
+                                "factory = %M(::%T),",
+                                SCRIPT_FACTORY,
+                                ClassName.bestGuess(classInfo.qualifiedName),
+                            )
                             add(buildScriptPropertiesArg(classInfo))
                             add(buildScriptMethodsArg(classInfo))
                         }

@@ -1,6 +1,7 @@
 package io.github.kingg22.godot.internal.script
 
 import io.github.kingg22.godot.api.core.GodotObject
+import io.github.kingg22.godot.internal.binding.ConstructionContext
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import kotlinx.cinterop.COpaquePointer
 
@@ -20,7 +21,7 @@ public object KotlinScriptRegistry {
 
     /**
      * An addressable `@Godot` class for a script file: the Godot parent class it registers under, a
-     * factory constructing an instance around an existing native pointer (the same constructor
+     * factory constructing an instance around an existing native pointer ([scriptFactory] of the same constructor
      * `<Class>_Binding.register()` already uses as its `createInstanceFunc` factory), plus its
      * `@Export` properties/methods — reusing the same `<Class>_Binding` trampolines ClassDB
      * registration already generated, so `createKotlinScriptInstance` can answer script-instance
@@ -49,3 +50,8 @@ public object KotlinScriptRegistry {
 
     public operator fun contains(path: String): Boolean = entries.containsKey(path)
 }
+
+/** The [KotlinScriptRegistry.Entry.factory] of a `@Godot` class: builds a [T] around an existing native object. */
+@InternalBinding
+public inline fun <reified T : GodotObject> scriptFactory(noinline constructor: () -> T): (COpaquePointer) -> T =
+    { rawPtr -> ConstructionContext.wrapping(rawPtr, T::class, constructor) }

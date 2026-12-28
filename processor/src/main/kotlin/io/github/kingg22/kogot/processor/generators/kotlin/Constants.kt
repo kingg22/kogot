@@ -71,6 +71,7 @@ val READ_ARGUMENT_OR_NULL = MemberName(GODOT_INTERNAL_BINDING_PKG, "readArgument
 val READ_OBJECT_ARGUMENT_OR_NULL = MemberName(GODOT_INTERNAL_BINDING_PKG, "readObjectArgumentOrNull")
 val IS_NULL_OBJECT_ARGUMENT = MemberName(GODOT_INTERNAL_BINDING_PKG, "isNullObjectArgument")
 
+val SCRIPT_FACTORY = MemberName("io.github.kingg22.godot.internal.script", "scriptFactory")
 val CREATE_INSTANCE_FUN = MemberName(GODOT_INTERNAL_BINDING_PKG, "createInstanceFunc")
 
 val ClassDBClassName = ClassName("$GODOT_PKG.api.singleton", "ClassDB")
