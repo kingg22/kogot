@@ -123,46 +123,44 @@ class KogotProcessor(environment: SymbolProcessorEnvironment) : SymbolProcessor 
                 }
             }
 
-            for (function in classInfo.getExportedMethods()) {
-                val returnType = function.returnType
-                if (returnType != null && !isValidExportType(returnType)) {
+            for ((methodName, returnType, parameters) in classInfo.getExportedMethods()) {
+                if (returnType != null && !isValidMethodType(returnType)) {
                     diagnostics.add(
                         DiagnosticMessage.error(
                             code = DiagnosticCode.INVALID_EXPORT_METHOD_TYPE,
                             message =
-                            "@ExportMethod '${function.name}' has unsupported return type " +
+                            "@ExportMethod '$methodName' has unsupported return type " +
                                 "'${returnType.qualifiedName}'",
                             location = DiagnosticLocation(classInfo.filePath, classInfo.lineNumber, 0),
-                            help = "Supported types: primitives (Int, Float, String, etc.) and Godot builtin types",
+                            help = METHOD_TYPES_HELP,
                             note = "This is a compile error: binding generation is aborted for the whole " +
                                 "build until it's fixed",
                         ),
                     )
                 }
 
-                for (parameter in function.parameters) {
-                    if (!isValidExportType(parameter.type)) {
+                for ((parameterName, parameterType, hasDefaultValue) in parameters) {
+                    if (!isValidMethodType(parameterType)) {
                         diagnostics.add(
                             DiagnosticMessage.error(
                                 code = DiagnosticCode.INVALID_EXPORT_METHOD_TYPE,
                                 message =
-                                "@ExportMethod '${function.name}' has unsupported parameter type " +
-                                    "'${parameter.type.qualifiedName}' for '${parameter.name}'",
+                                "@ExportMethod '$methodName' has unsupported parameter type " +
+                                    "'${parameterType.qualifiedName}' for '$parameterName'",
                                 location = DiagnosticLocation(classInfo.filePath, classInfo.lineNumber, 0),
-                                help =
-                                "Supported types: primitives (Int, Float, String, etc.) and Godot builtin types",
+                                help = METHOD_TYPES_HELP,
                                 note = "This is a compile error: binding generation is aborted for the whole " +
                                     "build until it's fixed",
                             ),
                         )
                     }
 
-                    if (parameter.hasDefaultValue) {
+                    if (hasDefaultValue) {
                         diagnostics.add(
                             DiagnosticMessage.error(
                                 code = DiagnosticCode.UNSUPPORTED_METHOD_DEFAULT_ARGUMENT,
                                 message =
-                                "@ExportMethod '${function.name}' parameter '${parameter.name}' has a " +
+                                "@ExportMethod '$methodName' parameter '$parameterName' has a " +
                                     "default value, which is not supported yet",
                                 location = DiagnosticLocation(classInfo.filePath, classInfo.lineNumber, 0),
                                 help = "Remove the default value or call this method without @ExportMethod",
@@ -215,6 +213,11 @@ class KogotProcessor(environment: SymbolProcessorEnvironment) : SymbolProcessor 
 
 private fun isValidExportType(type: TypeInfo): Boolean =
     GodotPrimitives.isPrimitive(type.qualifiedName) || type.isGodotBuiltin()
+
+/** Methods, unlike `@Export` properties, also take and return engine and `@Godot` objects. */
+private fun isValidMethodType(type: TypeInfo): Boolean = isValidExportType(type) || type.godotClassName != null
+
+private const val METHOD_TYPES_HELP = "Supported types: primitives, Godot builtins, engine classes and @Godot classes"
 
 private const val SIGNAL_NOTE = "This is a compile error: binding generation is aborted for the whole build until " +
     "it's fixed"

@@ -35,6 +35,7 @@ import io.github.kingg22.godot.api.core.refcounted.ImageFormatLoader
 import io.github.kingg22.godot.api.core.refcounted.ImageFormatLoaderExtension
 import io.github.kingg22.godot.api.core.refcounted.MultiplayerAPIExtension
 import io.github.kingg22.godot.api.core.refcounted.MultiplayerPeer
+import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.core.refcounted.StreamPeerExtension
 import io.github.kingg22.godot.api.signal.emit
 import io.github.kingg22.godot.api.signal.signal
@@ -55,8 +56,8 @@ import kotlinx.cinterop.UByteVar
  *
  * Parameters only use the types the processor reads correctly today (`Int`, `Float`, `Boolean`, `String`, `Vector2`,
  * `Vector3`) and `Variant`, which carries everything else (collections, colours, objects). A `Long`, `Double`, `Color`,
- * collection or packed-array parameter generates a binding that does not compile, and so does a `Variant` return (#247);
- * an object parameter or return and a `Unit` return are refused (#248). Other return types work.
+ * collection or packed-array parameter generates a binding that does not compile, and so does a `Variant` return (#247).
+ * Objects and `Unit` returns work (#248).
  */
 @Godot
 class TestInteropTarget(nativePtr: COpaquePointer) :
@@ -160,6 +161,27 @@ class TestInteropTarget(nativePtr: COpaquePointer) :
      */
     @ExportMethod
     fun isParent(value: Variant): Boolean = value.toObjectOrNull() === getParent()
+
+    @ExportMethod
+    fun nameOrNull(node: Node?): String = node?.name?.toString() ?: "<null>"
+
+    @ExportMethod
+    fun typedName(node: Node): String = node.name.toString()
+
+    /** Hands the very object it received back to GDScript. */
+    @ExportMethod
+    fun echoNode(node: Node?): Node? = node
+
+    @ExportMethod
+    fun echoResource(resource: Resource?): Resource? = resource
+
+    @ExportMethod
+    fun parentNode(): Node = getParent()
+
+    @ExportMethod
+    fun resetCounter() {
+        counter = 0
+    }
 
     /** A `Variant` parameter keeps the Variant type GDScript sent: `"INT"`, `"STRING"`, `"NIL"`, ... */
     @ExportMethod

@@ -55,6 +55,60 @@ class KspMappingTest {
     }
 
     @Test
+    fun `an exported method takes and returns engine and Godot objects`() = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.ExportMethod
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.core.Node
+        import io.github.kingg22.godot.api.core.Sprite2D
+
+        @Godot
+        class Enemy : Node()
+
+        typealias Target = Enemy
+
+        @Godot
+        class Player : Node() {
+            @ExportMethod fun required(node: Node): Sprite2D = TODO()
+            @ExportMethod fun optional(enemy: Target?): Enemy? = null
+        }
+        """,
+    ) {
+        hasNoKogotDiagnostics()
+        generatedSourceFileWithPath("game/Player_Binding.kt").apply {
+            contains("readObjectArgumentOrNull<Node>(rawArg0)")
+            contains("if (isNullObjectArgument(rawArg0)) null else")
+            contains("readObjectArgumentOrNull<Enemy>(rawArg0)")
+            contains("className = \"Node\"")
+            contains("className = \"Enemy\"")
+            contains("returnClassName = \"Sprite2D\"")
+            contains("returnClassName = \"Enemy\"")
+        }
+    }
+
+    @Test
+    fun `an exported method cannot take a subclass Godot does not know`() = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.ExportMethod
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.core.Node
+
+        class Unregistered : Node()
+
+        @Godot
+        class Player : Node() {
+            @ExportMethod fun take(node: Unregistered) {}
+        }
+        """,
+    ) {
+        hasErrorContaining("KOGOT-102")
+    }
+
+    @Test
     fun `typed signal parameters are inferred through aliases and keep their names`() = runKogotProcessor(
         """
         package game

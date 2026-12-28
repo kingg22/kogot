@@ -3,6 +3,7 @@ package io.github.kingg22.godot.internal.binding
 import io.github.kingg22.godot.api.builtin.MustBeVariant
 import io.github.kingg22.godot.api.builtin.Variant
 import io.github.kingg22.godot.api.builtin.getValueOrNull
+import io.github.kingg22.godot.api.core.GodotObject
 import io.github.kingg22.godot.internal.ffi.GDExtensionVariantPtr
 import kotlinx.cinterop.COpaquePointer
 
@@ -38,4 +39,40 @@ public inline fun <@MustBeVariant reified T> readArgumentOrNull(ptr: COpaquePoin
     }
     if (value !== variant) variant.close()
     return value
+}
+
+/** Whether the engine argument at [ptr] is a null object: `nil`, or an object slot holding no object. */
+@InternalBinding
+public fun isNullObjectArgument(ptr: COpaquePointer): Boolean {
+    val variant = Variant(ptr)
+    return try {
+        when (variant.getType()) {
+            Variant.Type.NIL -> true
+            Variant.Type.OBJECT -> VariantBinding.getObjectInstanceIdRaw(variant.rawPtr) == 0uL
+            else -> false
+        }
+    } finally {
+        variant.close()
+    }
+}
+
+/**
+ * Reads an object argument of an `@ExportMethod` as a [T], or `null` when there is none to give: not an object, a null
+ * or already freed one, or one of another class.
+ */
+@InternalBinding
+public inline fun <reified T : GodotObject> readObjectArgumentOrNull(ptr: COpaquePointer): T? =
+    liveObjectArgumentOrNull(ptr) as? T
+
+/** The wrapper of the object at [ptr] if it is still alive; a freed object's pointer must never be wrapped. */
+@InternalBinding
+public fun liveObjectArgumentOrNull(ptr: COpaquePointer): GodotObject? {
+    val variant = Variant(ptr)
+    return try {
+        val isAlive = variant.getType() == Variant.Type.OBJECT &&
+            ObjectBinding.getInstanceFromIdRaw(VariantBinding.getObjectInstanceIdRaw(variant.rawPtr)) != null
+        if (isAlive) variant.toObjectOrNull() else null
+    } finally {
+        variant.close()
+    }
 }

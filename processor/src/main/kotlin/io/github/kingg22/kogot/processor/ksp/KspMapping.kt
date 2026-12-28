@@ -334,11 +334,27 @@ private fun KSType.isGodotObject(): Boolean {
 }
 
 /**
+ * The type of a method parameter or return. A Godot object is read through its type aliases and carries its Godot
+ * class name; a class that is not registered itself (neither an engine class nor `@Godot`) gets none, because the
+ * engine never hands back an instance of it. Anything else is mapped as written.
+ */
+private fun KSType.toSignatureTypeInfo(): TypeInfo {
+    val expanded = expandTypeAliases()
+    if (!expanded.isGodotObject()) return toTypeInfo()
+    val isRegistered = expanded.declaration.annotations.any {
+        it.annotationType.resolve().declaration.qualifiedName?.asString() in
+            setOf(GODOT_ANNOTATION_FQN, GODOT_CLASS_FQN)
+    }
+    return expanded.toTypeInfo()
+        .copy(godotClassName = if (isRegistered) expanded.registeredGodotClassName() else null)
+}
+
+/**
  * Extension to convert KSFunctionDeclaration to FunctionInfo.
  */
 fun KSFunctionDeclaration.toFunctionInfo(): FunctionInfo {
     // `Unit` is "no return value", the same as `null` for FunctionInfo; a type alias of it too.
-    val returnTypeInfo = returnType?.resolve()?.takeUnless { it.isError }?.expandTypeAliases()?.toTypeInfo()
+    val returnTypeInfo = returnType?.resolve()?.takeUnless { it.isError }?.expandTypeAliases()?.toSignatureTypeInfo()
         ?.takeUnless { it.qualifiedName == "kotlin.Unit" && !it.isNullable }
     val annotations = this.annotations.map { it.toAnnotationInfo() }.toList()
     val modifiers = this.modifiers.map { it.name }.toSet()
@@ -346,7 +362,7 @@ fun KSFunctionDeclaration.toFunctionInfo(): FunctionInfo {
     val parameters = this.parameters.map { param ->
         ParameterInfo(
             name = param.name?.asString() ?: UNKNOWN,
-            type = param.type.toTypeInfo() ?: TypeInfo(UNKNOWN, UNKNOWN),
+            type = param.type.resolve().takeUnless { it.isError }?.toSignatureTypeInfo() ?: TypeInfo(UNKNOWN, UNKNOWN),
             hasDefaultValue = param.hasDefault,
         )
     }

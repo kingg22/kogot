@@ -10,6 +10,8 @@ data class TypeInfo(
     val isNullable: Boolean = false,
     val isPrimitive: Boolean = false,
     val typeArguments: List<TypeInfo> = emptyList(),
+    /** For an `@ExportMethod` parameter or return that is a Godot object: the class name Godot registers it under. */
+    val godotClassName: String? = null,
 )
 
 /**

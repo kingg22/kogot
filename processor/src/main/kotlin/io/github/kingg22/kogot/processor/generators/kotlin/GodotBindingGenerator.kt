@@ -421,8 +421,19 @@ class GodotBindingGenerator(
 
         val argNames = function.parameters.mapIndexed { index, parameter ->
             val variantType = typeResolver.resolve(parameter.type.qualifiedName)
-            val kotlinType = typeResolver.toKotlinPoetType(variantType)
+            val isObject = parameter.type.godotClassName != null
+            val kotlinType = if (isObject) {
+                ClassName.bestGuess(parameter.type.qualifiedName)
+            } else {
+                typeResolver.toKotlinPoetType(variantType)
+            }
             val argName = "arg$index"
+            // A nullable object takes `null` as it is; for anything else a value that cannot be read is an error.
+            val nullCheck = if (isObject && parameter.type.isNullable) {
+                CodeBlock.of("if (%M(rawArg$index)) null else ", IS_NULL_OBJECT_ARGUMENT)
+            } else {
+                CodeBlock.of("")
+            }
 
             builder
                 .addStatement("val rawArg$index = args.%M(${index}L)", CINTEROP_GET)
@@ -437,9 +448,10 @@ class GodotBindingGenerator(
                 .addStatement("return@%M", STATIC_C_FUNCTION)
                 .endControlFlow()
                 .addStatement(
-                    "val %L = %M<%T>(rawArg$index)",
+                    "val %L = %L%M<%T>(rawArg$index)",
                     argName,
-                    READ_ARGUMENT_OR_NULL,
+                    nullCheck,
+                    if (isObject) READ_OBJECT_ARGUMENT_OR_NULL else READ_ARGUMENT_OR_NULL,
                     kotlinType,
                 )
                 .withIndent {
@@ -496,6 +508,7 @@ class GodotBindingGenerator(
         val returnVariantType = function.returnType?.let { typeResolver.resolve(it.qualifiedName) } ?: "NIL"
         builder.addStatement("hasReturnValue = %L,", hasReturnValue)
         builder.addStatement("returnType = %T.%L,", VARIANT_TYPE_CLASS_NAME, returnVariantType)
+        function.returnType?.godotClassName?.let { builder.addStatement("returnClassName = %S,", it) }
 
         if (function.parameters.isEmpty()) {
             builder.addStatement("arguments = emptyList(),")
@@ -503,12 +516,14 @@ class GodotBindingGenerator(
             builder.addStatement("arguments = listOf(⇥")
             for (parameter in function.parameters) {
                 val variantType = typeResolver.resolve(parameter.type.qualifiedName)
+                val className = parameter.type.godotClassName
                 builder.addStatement(
-                    "%T(%T.%L, %S),",
+                    "%T(%T.%L, %S%L),",
                     METHOD_ARGUMENT_CLASS_NAME,
                     VARIANT_TYPE_CLASS_NAME,
                     variantType,
                     parameter.name,
+                    className?.let { CodeBlock.of(", className = %S", it) } ?: CodeBlock.of(""),
                 )
             }
             builder.addStatement("⇤),")

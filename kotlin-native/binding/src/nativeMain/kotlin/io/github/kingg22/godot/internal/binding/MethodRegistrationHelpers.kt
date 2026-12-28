@@ -36,6 +36,8 @@ public data class MethodArgument(
     val hint: EnumMask<PropertyHint> = EnumMask.of(PropertyHint.NONE),
     val hintString: String = "",
     val usage: EnumMask<PropertyUsageFlags> = EnumMask.of(PropertyUsageFlags.DEFAULT),
+    /** The Godot class of an `OBJECT` argument. */
+    val className: String? = null,
 )
 
 /**
@@ -51,6 +53,7 @@ public data class MethodArgument(
  * @param flags Bitfield Method flags (e.g., GDEXTENSION_METHOD_FLAG_NORMAL)
  * @param hasReturnValue Whether the method returns a value
  * @param returnType The Variant type of the return value
+ * @param returnClassName The Godot class of an `OBJECT` return value
  * @param arguments List of method arguments
  * @param callFunction The function pointer to call when the method is invoked
  */
@@ -62,6 +65,7 @@ public fun registerMethod(
     hasReturnValue: Boolean = false,
     returnType: Variant.Type = Variant.Type.NIL,
     arguments: List<MethodArgument> = emptyList(),
+    returnClassName: String? = null,
     callFunction: GDExtensionClassMethodCall,
 ) {
     // Pre-compute pointers that will be used in cValue
@@ -80,7 +84,7 @@ public fun registerMethod(
                         alloc<GDExtensionPropertyInfo> {
                             type = returnTypeGde
                             name = methodNameStr.rawPtr
-                            class_name = classNameStr.rawPtr
+                            class_name = returnClassName?.let { record(it) } ?: classNameStr.rawPtr
                             hint = PropertyHint.NONE.value.toUInt()
                             hint_string = record("")
                             usage = PropertyUsageFlags.DEFAULT.value.toUInt()
@@ -96,7 +100,7 @@ public fun registerMethod(
 
                             this.type = arg.type.toGDE()
                             this.name = record(arg.name)
-                            this.class_name = classNameStr.rawPtr
+                            this.class_name = arg.className?.let { record(it) } ?: classNameStr.rawPtr
                             this.hint = arg.hint.value.toUInt()
                             this.hint_string = record(arg.hintString)
                             this.usage = arg.usage.value.toUInt()

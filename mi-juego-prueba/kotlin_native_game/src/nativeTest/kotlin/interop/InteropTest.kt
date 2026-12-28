@@ -91,6 +91,18 @@ class InteropTest {
 
     @Test fun anotherObjectIsNotTheParent() = gd("t_identity_other")
 
+    @Test fun typedObjectParameter() = gd("t_typed_object")
+
+    @Test fun nullableObjectParameter() = gd("t_nullable_object")
+
+    @Test fun objectReturnKeepsIdentity() = gd("t_object_return")
+
+    @Test fun refCountedRoundTripKeepsItsCount() = gd("t_resource_round_trip")
+
+    @Test fun objectMetadataNamesTheClass() = gd("t_object_metadata")
+
+    @Test fun exportedMethodReturningNothing() = gd("t_void_method")
+
     @Test fun variantParameterInt() = gd("t_variant_int")
 
     @Test fun variantParameterString() = gd("t_variant_string")
@@ -334,6 +346,49 @@ func t_object_argument():
 func t_object_null():
 	var t = target()
 	return ok(t.nodeName(null) == "<null>", t.nodeName(null))
+
+
+func t_typed_object():
+	var t = target()
+	return ok(t.typedName(self) == String(name), t.typedName(self))
+
+
+func t_nullable_object():
+	var t = target()
+	return ok(t.nameOrNull(null) == "<null>" and t.nameOrNull(self) == String(name), t.nameOrNull(null))
+
+
+func t_object_return():
+	var t = target()
+	return ok(is_same(t.echoNode(self), self) and t.echoNode(null) == null and is_same(t.parentNode(), self), "not the same object")
+
+
+func t_resource_round_trip():
+	var t = target()
+	var resource := Resource.new()
+	for i in 10:
+		if not is_same(t.echoResource(resource), resource):
+			return "not the same resource"
+	# What the wrapper and this function still hold after a few calls must not grow with more of them.
+	var settled := resource.get_reference_count()
+	for i in 100:
+		if not is_same(t.echoResource(resource), resource):
+			return "not the same resource"
+	return ok(resource.get_reference_count() == settled, "%d -> %d" % [settled, resource.get_reference_count()])
+
+
+func t_object_metadata():
+	for method in target().get_method_list():
+		if method.name == "echoNode":
+			return ok(method.args[0]["class_name"] == &"Node" and method["return"]["class_name"] == &"Node", str(method))
+	return "echoNode is not listed"
+
+
+func t_void_method():
+	var t = target()
+	t.counter = 7
+	t.resetCounter()
+	return ok(t.counter == 0, str(t.counter))
 
 
 func t_identity_same():
