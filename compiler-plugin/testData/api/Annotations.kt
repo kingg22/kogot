@@ -19,3 +19,5 @@ annotation class RegisterSignal(vararg val params: Param = [], val name: String 
         val usages: Array<PropertyUsageFlags> = [],
     )
 }
+
+annotation class ExportMethod

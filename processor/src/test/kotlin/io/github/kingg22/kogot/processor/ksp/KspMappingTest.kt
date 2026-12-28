@@ -27,6 +27,34 @@ class KspMappingTest {
     }
 
     @Test
+    fun `an exported method returning Unit is registered without a return value`() = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.ExportMethod
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.core.Node
+
+        typealias Nothing2 = Unit
+
+        @Godot
+        class Player : Node() {
+            @ExportMethod fun implicit() {}
+            @ExportMethod fun explicit(): Unit = Unit
+            @ExportMethod fun aliased(): Nothing2 = Unit
+        }
+        """,
+    ) {
+        hasNoKogotDiagnostics()
+        generatedSourceFileWithPath("game/Player_Binding.kt").apply {
+            contains("hasReturnValue = false")
+            contains("obj.implicit()")
+            // Kotlin/Native builds with -Werror: a lambda parameter nothing reads must not have a name.
+            doesNotContain("returnValue")
+        }
+    }
+
+    @Test
     fun `typed signal parameters are inferred through aliases and keep their names`() = runKogotProcessor(
         """
         package game

@@ -7,8 +7,8 @@ const ROUNDS := 30
 var sink := 0.0
 
 class Target:
-	func noop() -> bool:
-		return true
+	func noop() -> void:
+		pass
 
 func _ready() -> void:
 	var kogot = ClassDB.instantiate("SceneTreeProbeKogot")

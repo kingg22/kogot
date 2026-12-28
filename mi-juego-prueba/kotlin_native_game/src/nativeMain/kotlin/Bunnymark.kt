@@ -1,7 +1,6 @@
 // Port to kogot of the Bunnymark harness in utopia-rise/godot-kotlin-jvm (MIT, see mi-juego-prueba/bunnymark/LICENSE).
 // Same data holders, random number generators and call sequence as the GDScript and Kotlin/JVM versions.
-// Method names are snake_case because Benchmarker.gd calls them by name. They return a Boolean nobody reads
-// only because the KSP processor rejects @ExportMethod functions returning Unit.
+// Method names are snake_case because Benchmarker.gd calls them by name.
 @file:OptIn(ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
 @file:Suppress("FunctionName")
 
@@ -110,7 +109,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 
     @ExportMethod
-    fun add_bunny(): Boolean {
+    fun add_bunny() {
         bunnies.add(
             Bunny(
                 Vector2.ZERO,
@@ -123,17 +122,17 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
                 ),
             ),
         )
-        return true
     }
 
     @ExportMethod
-    fun remove_bunny(): Boolean {
+    fun remove_bunny() {
         bunnies.removeLastOrNull()
-        return true
     }
 
     @ExportMethod
-    fun finish(): Boolean = emitSignal("benchmark_finished".toStringName(), bunnies.size).let { true }
+    fun finish() {
+        val _ = emitSignal("benchmark_finished".toStringName(), bunnies.size)
+    }
 
     private fun atanUnit(z: Double): Double {
         val z2 = z * z
@@ -174,19 +173,19 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 
     @ExportMethod
-    fun add_bunny(): Boolean {
+    fun add_bunny() {
         bunnies.add(Bunny(Vector2(screenSize.x / 2, screenSize.y / 2), spawnRandom.launchSpeed()))
-        return true
     }
 
     @ExportMethod
-    fun remove_bunny(): Boolean {
+    fun remove_bunny() {
         bunnies.removeLastOrNull()
-        return true
     }
 
     @ExportMethod
-    fun finish(): Boolean = emitSignal("benchmark_finished".toStringName(), bunnies.size).let { true }
+    fun finish() {
+        val _ = emitSignal("benchmark_finished".toStringName(), bunnies.size)
+    }
 }
 
 @Godot class BunnymarkSceneTreeKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
@@ -223,28 +222,28 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 
     @ExportMethod
-    fun add_bunny(): Boolean {
+    fun add_bunny() {
         val bunny = Sprite2D()
         bunny.texture = bunnyTexture
         bunnies.addChild(node = bunny)
         bunny.position = Vector2(screenSize.x / 2, screenSize.y / 2)
         bunnySpeeds.add(spawnRandom.launchSpeed())
-        return true
     }
 
     @ExportMethod
-    fun remove_bunny(): Boolean {
+    fun remove_bunny() {
         val childCount = bunnies.getChildCount()
-        if (childCount == 0) return false
+        if (childCount == 0) return
         val bunny = bunnies.getChild(childCount - 1)
         bunnies.removeChild(bunny)
         bunny.queueFree()
         bunnySpeeds.removeAt(childCount - 1)
-        return true
     }
 
     @ExportMethod
-    fun finish(): Boolean = emitSignal("benchmark_finished".toStringName(), bunnySpeeds.size).let { true }
+    fun finish() {
+        val _ = emitSignal("benchmark_finished".toStringName(), bunnySpeeds.size)
+    }
 }
 
 @Godot class BunnyKogot(nativePtr: COpaquePointer) : Sprite2D(nativePtr) {
@@ -287,7 +286,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 
     @ExportMethod
-    fun add_bunny(): Boolean {
+    fun add_bunny() {
         val bunny: BunnyKogot = instantiate()
         bunny.texture = bunnyTexture
         bunnies.addChild(node = bunny)
@@ -295,21 +294,21 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
         bunny.speed = spawnRandom.launchSpeed()
         bunny.seedBounce(BOUNCE_SEED + spawned)
         spawned++
-        return true
     }
 
     @ExportMethod
-    fun remove_bunny(): Boolean {
+    fun remove_bunny() {
         val childCount = bunnies.getChildCount()
-        if (childCount == 0) return false
+        if (childCount == 0) return
         val bunny = bunnies.getChild(childCount - 1)
         bunnies.removeChild(bunny)
         bunny.queueFree()
-        return true
     }
 
     @ExportMethod
-    fun finish(): Boolean = emitSignal("benchmark_finished".toStringName(), bunnies.getChildCount()).let { true }
+    fun finish() {
+        val _ = emitSignal("benchmark_finished".toStringName(), bunnies.getChildCount())
+    }
 }
 
 @Godot class BunnymarkSpritesKogot(nativePtr: COpaquePointer) : Node2D(nativePtr) {
@@ -336,23 +335,23 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
     }
 
     @ExportMethod
-    fun add_bunny(): Boolean {
+    fun add_bunny() {
         val sprite = Sprite2D()
         sprite.texture = bunnyTexture
         addChild(node = sprite)
         sprite.position = Vector2(screenSize.x / 2, screenSize.y / 2)
         bunnies.add(Bunny(sprite, spawnRandom.launchSpeed()))
-        return true
     }
 
     @ExportMethod
-    fun remove_bunny(): Boolean {
-        val bunny = bunnies.removeLastOrNull() ?: return false
+    fun remove_bunny() {
+        val bunny = bunnies.removeLastOrNull() ?: return
         removeChild(bunny.sprite)
         bunny.sprite.queueFree()
-        return true
     }
 
     @ExportMethod
-    fun finish(): Boolean = emitSignal("benchmark_finished".toStringName(), bunnies.size).let { true }
+    fun finish() {
+        val _ = emitSignal("benchmark_finished".toStringName(), bunnies.size)
+    }
 }

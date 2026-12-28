@@ -377,12 +377,15 @@ class GodotBindingGenerator(
     ): PropertySpec {
         // A method without parameters never reads `args`: naming it would be an unused parameter (-Werror).
         val argsName = if (function.parameters.isEmpty()) "_" else "args"
+        // Likewise `returnValue`, for a method that returns nothing.
+        val returnValueName = if (function.returnType == null) "_" else "returnValue"
         val builder = CodeBlock
             .builder()
             .beginControlFlow(
-                "%M { _, instancePtr, %L, argCount, returnValue, rError ->",
+                "%M { _, instancePtr, %L, argCount, %L, rError ->",
                 STATIC_C_FUNCTION,
                 argsName,
+                returnValueName,
             )
             .beginGuardedCall("${classType.simpleName}.${function.name}")
             .addStatement("val obj = instancePtr.%M<%T>()", GET_INSTANCE_PTR, classType)

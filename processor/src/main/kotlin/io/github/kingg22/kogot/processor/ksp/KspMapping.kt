@@ -337,7 +337,9 @@ private fun KSType.isGodotObject(): Boolean {
  * Extension to convert KSFunctionDeclaration to FunctionInfo.
  */
 fun KSFunctionDeclaration.toFunctionInfo(): FunctionInfo {
-    val returnTypeInfo = returnType?.toTypeInfo()
+    // `Unit` is "no return value", the same as `null` for FunctionInfo; a type alias of it too.
+    val returnTypeInfo = returnType?.resolve()?.takeUnless { it.isError }?.expandTypeAliases()?.toTypeInfo()
+        ?.takeUnless { it.qualifiedName == "kotlin.Unit" && !it.isNullable }
     val annotations = this.annotations.map { it.toAnnotationInfo() }.toList()
     val modifiers = this.modifiers.map { it.name }.toSet()
 

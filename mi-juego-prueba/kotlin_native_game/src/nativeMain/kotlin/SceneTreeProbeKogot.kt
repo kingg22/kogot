@@ -22,11 +22,11 @@ private const val ROUNDS = 30
 
     /** Does nothing: called from GDScript to time the exported method trampoline. */
     @ExportMethod
-    fun noop(): Boolean = true
+    fun noop() = Unit
 
     @ExportMethod
     @Suppress("ktlint:standard:function-naming")
-    fun run_probe(count: Int): Boolean {
+    fun run_probe(count: Int) {
         val parent = Node2D()
         addChild(node = parent)
         val label = Label()
@@ -78,7 +78,7 @@ private const val ROUNDS = 30
 
         parent.queueFree()
         label.queueFree()
-        return sink != -1.0
+        check(sink != -1.0)
     }
 
     private fun move(sprite: Sprite2D) {
