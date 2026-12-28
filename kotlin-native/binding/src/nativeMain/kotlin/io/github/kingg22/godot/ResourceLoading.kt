@@ -3,15 +3,12 @@ package io.github.kingg22.godot
 import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.singleton.ResourceLoader
 import io.github.kingg22.godot.api.utils.GD
-import io.github.kingg22.godot.internal.ffi.GDExtensionObjectPtr
 
 /**
  * Loads the resource at [path] via [ResourceLoader] and safely casts it to [T].
  *
  * [typeHint] defaults to [T]'s simple name, following the same Kotlin-class-name-as-Godot-class-name
- * convention already used by [castTo]. There is no runtime Godot-class-name -> Kotlin-constructor
- * registry yet, so the caller must supply [factory] (e.g. `::Texture2D`) to construct [T] from the
- * loaded native pointer.
+ * convention already used by [castTo].
  *
  * Ownership (issue #114): the [Resource] that [ResourceLoader.load] returns owns the engine reference
  * that call transferred and gives it back when collected, and the cast wrapper takes and gives back its
@@ -25,8 +22,7 @@ public inline fun <reified T : Resource> GD.load(
     path: String,
     typeHint: String = T::class.simpleName!!,
     cacheMode: ResourceLoader.CacheMode = ResourceLoader.CacheMode.REUSE,
-    noinline factory: (nativePtr: GDExtensionObjectPtr) -> T,
-): T = ResourceLoader.instance.load(path, typeHint, cacheMode).castTo(factory)
+): T = ResourceLoader.instance.load(path, typeHint, cacheMode).castTo<T>()
 
 /**
  * Like [load], but returns `null` instead of throwing when the resource at [path] is not a [T].
@@ -35,5 +31,4 @@ public inline fun <reified T : Resource> GD.loadOrNull(
     path: String,
     typeHint: String = T::class.simpleName!!,
     cacheMode: ResourceLoader.CacheMode = ResourceLoader.CacheMode.REUSE,
-    noinline factory: (nativePtr: GDExtensionObjectPtr) -> T,
-): T? = ResourceLoader.instance.load(path, typeHint, cacheMode).castToOrNull(factory)
+): T? = ResourceLoader.instance.load(path, typeHint, cacheMode).castToOrNull<T>()

@@ -10,12 +10,12 @@ import io.github.kingg22.godot.internal.binding.resolveBinding
  * Instantiate a Godot object of type [T].
  *
  * ```kotlin
- * @Godot class MyGodotClass(rawPtr: ObjectPtr) : Node(rawPtr)
+ * @Godot class MyGodotClass : Node()
  *
  * val myObject: MyGodotClass = instantiate()
  * ```
  *
- * **For API classes**: use the secondary constructor, the godot name should not be the same as the Kotlin class name.
+ * **For API classes**: use the constructor, the godot name should not be the same as the Kotlin class name.
  * This method will fail due to missing the kotlin instance.
  *
  * **For custom classes** (`@Godot`): the returned value is the canonical instance, the same one the engine calls into.
@@ -28,7 +28,7 @@ import io.github.kingg22.godot.internal.binding.resolveBinding
  * **Note**: The following code is **invalid**, DON'T do that:
  *
  * ```kotlin
- * val myObject: MyGodotClass = MyGodotClass(Node().rawPtr) // This is invalid
+ * val myObject = MyGodotClass() // This fails: only instantiate() and the engine create a @Godot class
  * val myNode: Node = instantiate() // This will fail
  * ```
  */
