@@ -13,6 +13,8 @@ import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.impl.createFile
 import io.github.kingg22.godot.codegen.impl.renameGodotClass
 import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedEngineClass
+import io.github.kingg22.godot.codegen.types.CONSTRUCTION_CONTEXT
+import io.github.kingg22.godot.codegen.types.CONSTRUCTOR_CHAIN
 
 /**
  * Emits `<EngineClass>ClassNode`, one node of the engine class tree used to find the most derived wrapper of a
@@ -21,7 +23,8 @@ import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedEngine
  * Every node only knows how to build its own class and which classes inherit from it **directly**, so no file
  * holds a map of all the classes. The `ClassNode` runtime interface walks them from `GodotObject` downwards.
  *
- * This is the only generated code that calls the wrapper's `(COpaquePointer)` constructor for a cast.
+ * This is the only generated code that builds a wrapper for a cast: it runs the chaining constructor inside
+ * `ConstructionContext.wrapping`, which hands the pointer to the new instance (issue #269).
  *
  * @param classNodeName the runtime `ClassNode` interface, resolved lazily because the package registry is only
  * available once generation starts.
@@ -45,7 +48,14 @@ class NativeEngineClassNodeGenerator(private val classNodeName: () -> ClassName)
             // The constructor of a singleton is private or internal: its only instance is the companion's.
             CodeBlock.of("%T.instance", wrapperName)
         } else {
-            CodeBlock.of("%T(%L)", wrapperName, ptr)
+            CodeBlock.of(
+                "%T.wrapping(%L, %T::class) { %T(%T) }",
+                CONSTRUCTION_CONTEXT,
+                ptr,
+                wrapperName,
+                wrapperName,
+                CONSTRUCTOR_CHAIN,
+            )
         }
 
         val typeSpec = TypeSpec

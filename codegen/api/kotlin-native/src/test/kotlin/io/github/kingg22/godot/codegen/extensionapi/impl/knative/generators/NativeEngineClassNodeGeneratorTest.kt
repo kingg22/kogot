@@ -34,13 +34,20 @@ class NativeEngineClassNodeGeneratorTest {
     private fun generate(cls: ResolvedEngineClass, children: List<ResolvedEngineClass> = emptyList()): String =
         context(testContext) { generator.generateFile(cls, children) }.toString()
 
+    /** KotlinPoet wraps long lines wherever it likes: compare against a single-spaced rendering. */
+    private fun String.flat(): String = replace(Regex("\\s+"), " ")
+
     @Test
-    fun `a node builds its own wrapper from the pointer and exposes its godot name`() {
+    fun `a node builds its own wrapper around the pointer and exposes its godot name`() {
         val code = generate(engineClass("Node", "Object"))
 
         assertTrue(code.contains("internal object NodeClassNode : ClassNode<GodotObject>"), code)
         assertTrue(code.contains("override val godotName: String = \"Node\""), code)
-        assertTrue(code.contains("create(ptr: COpaquePointer): GodotObject = Node(ptr)"), code)
+        assertTrue(code.contains("create(ptr: COpaquePointer): GodotObject"), code)
+        assertTrue(
+            code.flat().contains("ConstructionContext.wrapping(ptr, Node::class) { Node(ConstructorChain) }"),
+            code,
+        )
     }
 
     @Test
@@ -67,7 +74,7 @@ class NativeEngineClassNodeGeneratorTest {
         val code = generate(engineClass("Object", null), listOf(engineClass("Node", "Object")))
 
         assertTrue(code.contains("object GodotObjectClassNode"), code)
-        assertTrue(code.contains("= GodotObject(ptr)"), code)
+        assertTrue(code.flat().contains("wrapping(ptr, GodotObject::class) { GodotObject(ConstructorChain) }"), code)
         assertTrue(code.contains("override val godotName: String = \"Object\""), code)
     }
 
@@ -76,7 +83,7 @@ class NativeEngineClassNodeGeneratorTest {
         val code = generate(engineClass("Engine", "Object", singleton = true))
 
         assertTrue(code.contains("= Engine.instance"), code)
-        assertFalse(code.contains("Engine(ptr)"), code)
+        assertFalse(code.contains("wrapping"), code)
     }
 
     @Test

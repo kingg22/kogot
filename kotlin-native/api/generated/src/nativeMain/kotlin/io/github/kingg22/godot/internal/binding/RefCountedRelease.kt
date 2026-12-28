@@ -99,7 +99,7 @@ public fun releaseCreationReference(rawPtr: GDExtensionObjectPtr) {
 
 /** Takes one more engine reference on [rawPtr] (`RefCounted::reference()`); safe from any thread, the count is atomic. */
 private fun takeReference(rawPtr: GDExtensionObjectPtr) {
-    val _ = RefCounted(rawPtr).reference()
+    val _ = temporaryRefCounted(rawPtr).reference()
 }
 
 /**
@@ -134,7 +134,7 @@ public fun releaseAllPendingRefCountedReferences() {
  * the cleaner thread.
  */
 private fun unreferenceAndDestroyIfLast(rawPtr: GDExtensionObjectPtr): Boolean {
-    val shouldFree = RefCounted(rawPtr).unreference()
+    val shouldFree = temporaryRefCounted(rawPtr).unreference()
     if (shouldFree) ObjectBinding.destroyRaw(rawPtr)
     return shouldFree
 }

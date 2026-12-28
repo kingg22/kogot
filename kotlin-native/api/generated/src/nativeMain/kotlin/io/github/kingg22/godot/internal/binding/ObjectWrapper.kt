@@ -13,7 +13,7 @@ import io.github.kingg22.godot.internal.ffi.GDExtensionObjectPtr
  */
 private val wrapperResolver = WrapperResolver(
     root = GodotObjectClassNode,
-    classNameOf = { ptr -> GodotObject(ptr).getClassAsGdStr().use { it.toKString() } },
+    classNameOf = { ptr -> temporaryObject(ptr).getClassAsGdStr().use { it.toKString() } },
     parentOf = { className ->
         StringName(className).use { name -> ClassDB.instance.getParentClass(name).use { it.toString() } }
     },

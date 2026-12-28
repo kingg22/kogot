@@ -74,6 +74,12 @@ val CONSTRUCT_ENGINE_OBJECT = MemberName("io.github.kingg22.godot.internal.bindi
 val FINISH_CONSTRUCTION = MemberName("io.github.kingg22.godot.internal.binding", "finishConstruction")
 val ADOPT_CONSTRUCTED_REFERENCE = MemberName("io.github.kingg22.godot.internal.binding", "adoptConstructedReference")
 
+/** Where the pointer of a wrapper being built travels, instead of a constructor parameter (#269). */
+val CONSTRUCTION_CONTEXT = ClassName("io.github.kingg22.godot.internal.binding", "ConstructionContext")
+
+/** The only parameter of the constructors that engine classes chain through (#269). */
+val CONSTRUCTOR_CHAIN = ClassName("io.github.kingg22.godot.internal.binding", "ConstructorChain")
+
 /** Wraps the body of every generated `staticCFunction` so no Kotlin exception crosses the C boundary (issue #113). */
 val GUARD_CALLBACK = MemberName("io.github.kingg22.godot.internal.binding", "guardCallback")
 
