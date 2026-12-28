@@ -105,6 +105,19 @@ class KogotProcessor(environment: SymbolProcessorEnvironment) : SymbolProcessor 
         for (classInfo in classInfos) {
             diagnostics += classInfo.validateSignals()
 
+            if (!classInfo.hasNoArgConstructor) {
+                diagnostics.add(
+                    DiagnosticMessage.error(
+                        code = DiagnosticCode.MISSING_NO_ARG_CONSTRUCTOR,
+                        message = "@Godot class '${classInfo.shortName}' has no constructor without arguments",
+                        location = DiagnosticLocation(classInfo.filePath, classInfo.lineNumber, 0),
+                        help = "Declare it as 'class ${classInfo.shortName} : Node()', or give every constructor " +
+                            "parameter a default value",
+                        note = "Godot creates the object, so there is nobody to pass the arguments",
+                    ),
+                )
+            }
+
             for ((_, type) in classInfo.getExportedProperties()) {
                 if (!isValidExportType(type)) {
                     diagnostics.add(

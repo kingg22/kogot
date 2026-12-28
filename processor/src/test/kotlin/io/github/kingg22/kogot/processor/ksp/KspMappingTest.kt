@@ -5,6 +5,68 @@ import org.junit.jupiter.api.Test
 /** The KSP mapping and validation on real Kotlin sources, not hand-built `ClassInfo`s. */
 class KspMappingTest {
     @Test
+    fun `a constructor with a required parameter is rejected`() = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.core.Node
+
+        @Godot
+        class Player(val speed: Int) : Node()
+        """,
+    ) {
+        hasErrorContaining("KOGOT-104")
+    }
+
+    @Test
+    fun `a private constructor is rejected`() = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.core.Node
+
+        @Godot
+        class Player private constructor() : Node()
+        """,
+    ) {
+        hasErrorContaining("KOGOT-104")
+    }
+
+    @Test
+    fun `a constructor whose parameters all have defaults is accepted`() = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.core.Node
+
+        @Godot
+        class Player(val speed: Int = 1) : Node()
+        """,
+    ) {
+        hasNoKogotDiagnostics()
+    }
+
+    @Test
+    fun `a secondary constructor without arguments is accepted`() = runKogotProcessor(
+        """
+        package game
+
+        import io.github.kingg22.godot.api.annotations.Godot
+        import io.github.kingg22.godot.api.core.Node
+
+        @Godot
+        class Player(val speed: Int) : Node() {
+            constructor() : this(1)
+        }
+        """,
+    ) {
+        hasNoKogotDiagnostics()
+    }
+
+    @Test
     fun `a godot class generates its binding`() = runKogotProcessor(
         """
         package game

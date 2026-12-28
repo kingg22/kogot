@@ -1,6 +1,7 @@
 package io.github.kingg22.kogot.processor.ksp
 
 import com.google.devtools.ksp.getAllSuperTypes
+import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.getDeclaredFunctions
 import com.google.devtools.ksp.isConstructor
 import com.google.devtools.ksp.symbol.ClassKind
@@ -79,7 +80,16 @@ fun KSClassDeclaration.toClassInfo(): ClassInfo {
         .distinctBy { it.godotName }
     val engineBase = superclasses().firstOrNull { !it.isGodotAnnotated() }
 
+    // A class without declared constructors has the implicit one.
+    val constructors = getConstructors().toList()
+    val hasNoArgConstructor = constructors.isEmpty() || constructors.any { constructor ->
+        Modifier.PRIVATE !in constructor.modifiers &&
+            Modifier.PROTECTED !in constructor.modifiers &&
+            constructor.parameters.all { it.hasDefault }
+    }
+
     return ClassInfo(
+        hasNoArgConstructor = hasNoArgConstructor,
         qualifiedName = qualifiedName,
         shortName = simpleName.asString(),
         packageName = packageName,

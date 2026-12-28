@@ -21,6 +21,8 @@ data class ClassInfo(
      * [engineBaseClassShortName]).
      */
     val engineBaseClassName: String? = null,
+    /** Whether `::ShortName` can be used as the `() -> T` factory the generated binding registers. */
+    val hasNoArgConstructor: Boolean = true,
 )
 
 /**
