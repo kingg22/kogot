@@ -18,7 +18,11 @@ import org.junit.jupiter.api.Test
  */
 class NativeMethodGeneratorDefaultsTest {
     private val resolver = KotlinNativeTypeResolver()
-    private val generator = NativeMethodGenerator(resolver, DefaultValueGenerator(resolver))
+    private val generator = NativeMethodGenerator(
+        resolver,
+        DefaultValueGenerator(resolver),
+        SharedDefaultArguments(DefaultValueGenerator(resolver)),
+    )
     private val testContext: Context = EmptyContext(NoOpPackageRegistry("test.api"))
 
     private fun method(returnType: String?, vararg args: MethodArg) = UtilityFunction(

@@ -34,6 +34,7 @@ import io.github.kingg22.godot.codegen.utils.withExceptionContext
 class NativeMethodGenerator(
     private val typeResolver: TypeResolver,
     private val defaultValueGenerator: DefaultValueGenerator,
+    private val sharedDefaults: SharedDefaultArguments,
 ) {
     private val logger = logger()
 
@@ -231,7 +232,7 @@ class NativeMethodGenerator(
                 val defaultCode = if (useMarker) {
                     defaultMarker(arg)
                 } else {
-                    defaultValueGenerator.generate(arg, type)
+                    sharedDefaults.reference(arg, type) ?: defaultValueGenerator.generate(arg, type)
                 }
                 check(defaultCode?.isNotEmpty() == true) {
                     "Failed to generate default value for ${arg.name}: ${arg.type} = $value"

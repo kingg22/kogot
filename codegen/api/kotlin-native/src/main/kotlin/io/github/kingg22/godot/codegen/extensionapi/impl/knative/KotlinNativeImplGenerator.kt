@@ -26,7 +26,8 @@ class KotlinNativeImplGenerator(override val typeResolver: TypeResolver) : CodeI
     private lateinit var implPackageRegistry: ImplementationPackageRegistry
     private val builtinClassImplGen = BuiltinClassImplGen(typeResolver, BuiltinMethodImplGen(typeResolver))
     private val defaultValue = DefaultValueGenerator(typeResolver)
-    private val methodGenerator = NativeMethodGenerator(typeResolver, defaultValue)
+    private val sharedDefaults = SharedDefaultArguments(defaultValue)
+    private val methodGenerator = NativeMethodGenerator(typeResolver, defaultValue, sharedDefaults)
     private val genericInterceptor = GenericBuiltinInterceptor()
     private val enumGen = NativeEnumGenerator()
     private val typeAliasGen = TypeAliasGenerator(genericInterceptor)
@@ -130,5 +131,8 @@ class KotlinNativeImplGenerator(override val typeResolver: TypeResolver) : CodeI
 
         // Builtin missing: Variant
         yield(variant.generateFile(nestedEnums))
+
+        // Last: it collects what the classes above asked for.
+        sharedDefaults.generateFile()?.let { yield(it) }
     }
 }
