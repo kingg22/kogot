@@ -133,5 +133,6 @@ public fun GDExtensionVariantType.toVariantType(): Variant.Type = when (this) {
     GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY -> Variant.Type.PACKED_VECTOR3_ARRAY
     GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY -> Variant.Type.PACKED_COLOR_ARRAY
     GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY -> Variant.Type.PACKED_VECTOR4_ARRAY
-    GDEXTENSION_VARIANT_TYPE_VARIANT_MAX -> Variant.Type.MAX
+    else -> error("Unexpected variant type $this ${this.value}")
 }
+// False positive for when exhaustive but in nativeMain with more than 1 platform https://youtrack.jetbrains.com/issue/KT-77521
