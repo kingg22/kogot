@@ -82,6 +82,34 @@ fun primitiveKotlinToCVar(type: TypeName): TypeName? = when (type) {
     else -> null // builtin class
 }
 
+// ── ptrcall encoding ───────────────────────────────────────────────────────
+//
+// A ptrcall never passes a primitive at its own width: Godot's `PtrToArg<T>::EncodeT` is `double` for `float`, and
+// `int64_t` for every integer narrower than 64 bits (`core/variant/method_ptrcall.h`). A narrower slot yields garbage
+// floats and lets the engine write past the buffer. These map a Kotlin primitive to what actually crosses.
+
+private val NARROW_INTEGERS = setOf(BYTE, SHORT, INT, U_BYTE, U_SHORT, U_INT)
+
+/** CVar to allocate, or reinterpret an engine pointer as, for a primitive of [type]; null if not a primitive. */
+fun ptrcallCVar(type: TypeName): TypeName? = when (type) {
+    FLOAT -> DOUBLE_VAR
+    in NARROW_INTEGERS -> LONG_VAR
+    else -> primitiveKotlinToCVar(type)
+}
+
+/** Suffix converting a value of [type] to what its [ptrcallCVar] holds. */
+fun ptrcallEncodeSuffix(type: TypeName): String = when (type) {
+    FLOAT -> ".toDouble()"
+    in NARROW_INTEGERS -> ".toLong()"
+    else -> ""
+}
+
+/** Suffix converting what a [ptrcallCVar] holds back to [type]. */
+fun ptrcallDecodeSuffix(type: TypeName): String = when (type) {
+    FLOAT, BYTE, SHORT, INT, U_BYTE, U_SHORT, U_INT -> ".to${(type as ClassName).simpleName}()"
+    else -> ""
+}
+
 // ── Shared duplication helpers for method/function generators ───────────────
 
 /**
@@ -105,7 +133,7 @@ fun buildArgAlloc(
     val varName = "${name}Var"
 
     val kotlinType = typeResolver.resolve(arg)
-    val cVarType = primitiveKotlinToCVar(kotlinType)
+    val cVarType = ptrcallCVar(kotlinType)
     return buildCodeBlock {
         when {
             arg.type in VALUE_BUILTINS -> {
@@ -122,7 +150,7 @@ fun buildArgAlloc(
 
             cVarType != null -> {
                 addStatement("val %N = %M<%T>()", varName, cinteropAlloc, cVarType)
-                addStatement("%N.%M = %N", varName, cinteropValue, name)
+                addStatement("%N.%M = %N%L", varName, cinteropValue, name, ptrcallEncodeSuffix(kotlinType))
             }
 
             arg.type.startsWith("enum::") || arg.type.startsWith("bitfield::") -> {
@@ -235,7 +263,7 @@ fun buildReturnAlloc(
     implPackageRegistry: ImplementationPackageRegistry,
     kotlinType: TypeName,
 ): CodeBlock {
-    val cVarType = primitiveKotlinToCVar(kotlinType)
+    val cVarType = ptrcallCVar(kotlinType)
 
     return buildCodeBlock {
         when {
@@ -326,7 +354,11 @@ fun buildReturnRead(
             implPackageRegistry.memberNameForOrDefault("readGdBool"),
         )
 
-        cVarType != null -> CodeBlock.ofStatement("${preAppendReturn}retPtr.%M", cinteropValue)
+        cVarType != null -> CodeBlock.ofStatement(
+            "${preAppendReturn}retPtr.%M%L",
+            cinteropValue,
+            ptrcallDecodeSuffix(kotlinType),
+        )
 
         kotlinType == COPAQUE_POINTER ||
             (kotlinType is ParameterizedTypeName && kotlinType.rawType == C_POINTER) -> {

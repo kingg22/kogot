@@ -196,13 +196,14 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
             }
 
             cVarType != null -> addStatement(
-                "val %N = %L.%M<%T>().%M.%M",
+                "val %N = %L.%M<%T>().%M.%M%L",
                 varName,
                 rawArg,
                 cinteropReinterpret,
-                cVarType,
+                ptrcallCVar(kotlinType),
                 cinteropPointed,
                 cinteropValue,
+                ptrcallDecodeSuffix(kotlinType),
             )
 
             arg.type.startsWith("enum::") -> addStatement(
@@ -292,11 +293,12 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
             }
 
             cVarType != null -> addStatement(
-                "ret?.%M<%T>()?.%M?.%M = result",
+                "ret?.%M<%T>()?.%M?.%M = result%L",
                 cinteropReinterpret,
-                cVarType,
+                ptrcallCVar(kotlinType),
                 cinteropPointed,
                 cinteropValue,
+                ptrcallEncodeSuffix(kotlinType),
             )
 
             returnType.startsWith("enum::") || returnType.startsWith("bitfield::") -> addStatement(

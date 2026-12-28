@@ -550,7 +550,7 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
         val fptrVal = "memberGetterFptr_$safeName"
         val getter = FunSpec.getterBuilder()
 
-        val cVarType = primitiveKotlinToCVar(memberType)
+        val cVarType = ptrcallCVar(memberType)
         val valueName = valueBuiltinName(memberType)
         if (valueName != null) {
             getter.beginControlFlow("return %M", memScoped)
@@ -569,7 +569,7 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
                     if (memberType == BOOLEAN) {
                         implPackageRegistry.memberNameForOrDefault("toBoolean")
                     } else {
-                        ""
+                        ptrcallDecodeSuffix(memberType)
                     },
                 )
             getter.endControlFlow()
@@ -593,7 +593,7 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
         val fptrVal = "memberSetterFptr_$safeName"
         val setter = FunSpec.setterBuilder().addParameter("value", memberType)
 
-        val cVarType = primitiveKotlinToCVar(memberType)
+        val cVarType = ptrcallCVar(memberType)
         if (cVarType != null) {
             setter.beginControlFlow("%M", memScoped)
                 .addStatement("val buf = %M<%T>()", cinteropAlloc, cVarType)
@@ -603,7 +603,7 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
                     if (memberType == BOOLEAN) {
                         implPackageRegistry.memberNameForOrDefault("toGdBool")
                     } else {
-                        ""
+                        ptrcallEncodeSuffix(memberType)
                     },
                 )
                 .addStatement("%L.%M(rawPtr, buf.%M)", fptrVal, cinteropInvoke, cinteropPtr)
@@ -806,12 +806,9 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
      * Generic constructor emitter that resolves each arg's Kotlin type (with meta) to pick
      * the correct `*Var` stack allocation.
      *
-     * Type mapping (matches [io.github.kingg22.godot.codegen.extensionapi.impl.knative.KotlinNativeTypeResolver.resolveWithMeta]):
-     * - `FLOAT`  → `FloatVar`,  `alloc<FloatVar>().also { it.value = arg }`
-     * - `DOUBLE` → `DoubleVar`, `alloc<DoubleVar>().also { it.value = arg }`
-     * - `INT`    → `IntVar`,    `alloc<IntVar>().also { it.value = arg }`
-     * - `LONG`   → `LongVar`,   `alloc<LongVar>().also { it.value = arg }`
-     * - `BYTE`   → `ByteVar`    (similarly for Short, UByte, UShort, UInt, ULong)
+     * Primitives cross at their ptrcall width, see [ptrcallCVar]:
+     * - `FLOAT`, `DOUBLE` → `DoubleVar`
+     * - every integer      → `LongVar` (`ULongVar` for `ULong`)
      * - `BOOLEAN`→ `allocGdBool(arg)` (no reinterpret needed)
      * - everything else → assumed to be a builtin class with `rawPtr`
      */
@@ -835,9 +832,15 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
                     }
 
                     kotlinType in listOf(FLOAT, DOUBLE, INT, LONG, BYTE, SHORT, U_BYTE, U_SHORT, U_INT, U_LONG) -> {
-                        val cVarType = primitiveKotlinToCVar(kotlinType) ?: error("Unsupported type: $kotlinType")
+                        val cVarType = ptrcallCVar(kotlinType) ?: error("Unsupported type: $kotlinType")
                         addStatement("val %N = %M<%T>()", varName, cinteropAlloc, cVarType)
-                        addStatement("%N.%M = %N", varName, cinteropValue, kotlinName)
+                        addStatement(
+                            "%N.%M = %N%L",
+                            varName,
+                            cinteropValue,
+                            kotlinName,
+                            ptrcallEncodeSuffix(kotlinType),
+                        )
                         CodeBlock.ofStatement("%N.%M,", varName, cinteropPtr)
                     }
 
