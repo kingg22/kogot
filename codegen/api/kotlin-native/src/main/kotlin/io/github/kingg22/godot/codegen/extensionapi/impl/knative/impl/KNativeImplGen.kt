@@ -27,7 +27,7 @@ class KNativeImplGen {
 
         /**
          * Godot enum (`enum::ClassName.EnumName`).
-         * Stored as Long; read via `GodotEnum.fromValue<T>()`.
+         * Stored as Long; read via the enum `fromValue()`.
          */
         data class GodotEnumKind(val kotlinType: TypeName) : FieldKind
 
@@ -112,14 +112,12 @@ class KNativeImplGen {
                 .endControlFlow()
                 .build()
 
-        // ── enum — read a C int, convert via GodotEnum.fromValue<T>() ────
+        // ── enum — read a C int, convert via the enum fromValue() ────
         is FieldKind.GodotEnumKind -> {
-            val godotEnumClass = context.classNameForOrDefault("GodotEnum")
             FunSpec
                 .getterBuilder()
                 .addStatement(
-                    "return %T.fromValue<%T>(%M(storage, %L).toLong())",
-                    godotEnumClass,
+                    "return %T.fromValue(%M(storage, %L).toLong())",
                     kind.kotlinType,
                     implPackageRegistry.memberNameForOrDefault("getInt"),
                     offsetBytes,

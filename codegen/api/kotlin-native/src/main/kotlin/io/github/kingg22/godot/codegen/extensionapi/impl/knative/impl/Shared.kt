@@ -375,8 +375,7 @@ fun buildReturnRead(
         }
 
         returnType.startsWith("enum::") -> {
-            val godotEnum = ctx.classNameForOrDefault("GodotEnum", "GodotEnum")
-            CodeBlock.ofStatement("$preAppendReturn%T.fromValue<%T>(retPtr.%M)", godotEnum, kotlinType, cinteropValue)
+            CodeBlock.ofStatement("$preAppendReturn%T.fromValue(retPtr.%M)", kotlinType, cinteropValue)
         }
 
         returnType.startsWith("bitfield::") ->
@@ -460,8 +459,7 @@ fun buildReturnReadOfVariant(returnType: String, kotlinType: TypeName, setterMod
         kotlinType == STRING -> emit("retPtr.toString().toKString()")
 
         returnType.startsWith("enum::") -> {
-            val godotEnum = ctx.classNameForOrDefault("GodotEnum")
-            emit("%T.fromValue<%T>(retPtr.toInt())", godotEnum, kotlinType)
+            emit("%T.fromValue(retPtr.toInt())", kotlinType)
         }
 
         returnType.startsWith("bitfield::") -> emit("%T(retPtr.toLont())", kotlinType)

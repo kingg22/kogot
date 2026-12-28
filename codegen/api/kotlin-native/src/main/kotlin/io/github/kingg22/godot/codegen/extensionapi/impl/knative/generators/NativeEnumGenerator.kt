@@ -1,5 +1,7 @@
 package io.github.kingg22.godot.codegen.extensionapi.impl.knative.generators
 
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
@@ -73,8 +75,48 @@ class NativeEnumGenerator {
                 }
             }
 
+            typeBuilder.addType(fromValueCompanion(descriptor, ClassName("", enumName), constants))
+
             return typeBuilder.build()
         }
+    }
+
+    /**
+     * `fromValue` as a `when` over the values. `GodotEnum.fromValue<T>()` searches the entries one by one, which is
+     * too slow for a path such as `Variant.getType()`. Godot repeats some values: the first constant wins.
+     */
+    private fun fromValueCompanion(descriptor: ResolvedEnum, type: ClassName, constants: List<String>): TypeSpec {
+        val branches = CodeBlock.builder().beginControlFlow("return when (value)")
+        descriptor.raw.values.zip(constants).distinctBy { (constant, _) -> constant.value }
+            .forEach { (constant, entryName) ->
+                branches.addStatement("%LL -> %N", constant.value, sanitizeTypeName(entryName))
+            }
+        branches.addStatement("else -> null").endControlFlow()
+
+        return TypeSpec
+            .companionObjectBuilder()
+            .addFunction(
+                FunSpec
+                    .builder("fromValueOrNull")
+                    .addKdoc("The first constant with [value], or `null` when there is none.")
+                    .addParameter("value", LONG)
+                    .returns(type.copy(nullable = true))
+                    .addCode(branches.build())
+                    .build(),
+            )
+            .addFunction(
+                FunSpec
+                    .builder("fromValue")
+                    .addKdoc("The first constant with [value]; fails when there is none.")
+                    .addParameter("value", LONG)
+                    .returns(type)
+                    .addStatement(
+                        "return fromValueOrNull(value) ?: error(%P)",
+                        "No ${type.simpleName} has value '\$value'",
+                    )
+                    .build(),
+            )
+            .build()
     }
 
     private fun enumTypeName(rawName: String): String {

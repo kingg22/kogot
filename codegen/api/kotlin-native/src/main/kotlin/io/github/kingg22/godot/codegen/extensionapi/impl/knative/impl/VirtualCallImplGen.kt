@@ -207,9 +207,8 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
             )
 
             arg.type.startsWith("enum::") -> addStatement(
-                "val %N = %T.fromValue<%T>(%L.%M<%T>().%M.%M)",
+                "val %N = %T.fromValue(%L.%M<%T>().%M.%M)",
                 varName,
-                ctx.classNameForOrDefault("GodotEnum"),
                 kotlinType,
                 rawArg,
                 cinteropReinterpret,

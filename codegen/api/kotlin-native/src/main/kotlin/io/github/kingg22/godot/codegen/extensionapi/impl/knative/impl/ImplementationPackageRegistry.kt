@@ -38,6 +38,7 @@ class ImplementationPackageRegistry(packageStr: String, interfaceModel: GDExtens
         put("setBuiltin", bindingPackage)
         put("checkedFromEngine", builtinPackage)
         put("toGDE", builtinInternalBind)
+        put("toVariantType", builtinInternalBind)
         put("anyToVariant", builtinInternalBind)
         put("anyToVariantOrNull", builtinInternalBind)
         put("getValue", builtinInternalBind)

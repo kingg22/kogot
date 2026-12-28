@@ -290,11 +290,10 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
             .addCode(
                 CodeBlock
                     .builder()
-                    .addStatement("val raw = %T.getTypeRaw(rawPtr)", variantBinding)
                     .addStatement(
-                        "return %T.entries.firstOrNull { it.value.toUInt() == raw.value } ?: %T.NIL",
-                        variantTypeClass,
-                        variantTypeClass,
+                        "return %T.getTypeRaw(rawPtr).%M()",
+                        variantBinding,
+                        implPackageRegistry.memberNameForOrDefault("toVariantType"),
                     )
                     .build(),
             )
