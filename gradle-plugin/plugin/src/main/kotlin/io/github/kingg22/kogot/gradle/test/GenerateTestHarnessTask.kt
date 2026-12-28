@@ -61,7 +61,7 @@ abstract class GenerateTestHarnessTask : DefaultTask() {
             import kotlin.native.internal.test.testLauncherEntryPoint
 
             @Godot
-            class $$RUNNER_CLASS(nativePtr: COpaquePointer) : Node(nativePtr) {
+            class $$RUNNER_CLASS : Node() {
                 // Deferred: while `_ready` runs, the root is still "busy setting up children" and tests could not add nodes to it.
                 override fun _ready() {
                     Callable { runTests() }.use { it.callDeferred() }

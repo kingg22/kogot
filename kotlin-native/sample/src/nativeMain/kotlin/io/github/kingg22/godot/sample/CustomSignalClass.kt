@@ -14,12 +14,11 @@ import io.github.kingg22.godot.internal.ffi.GDExtensionClassCreationInfo6
 import io.github.kingg22.godot.internal.ffi.GDExtensionPropertyInfo
 import io.github.kingg22.godot.internal.ffi.GDExtensionVariantType
 import io.github.kingg22.godot.internal.ffi.TRUE
-import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.cValue
 import kotlinx.cinterop.memScoped
 
-class CustomSignalClass(nativePtr: COpaquePointer) : Node(nativePtr)
+class CustomSignalClass : Node()
 
 fun registerCustomSignalClass() {
     val info = cValue<GDExtensionClassCreationInfo6> {

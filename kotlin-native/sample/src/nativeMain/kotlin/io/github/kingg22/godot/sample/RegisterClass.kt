@@ -4,6 +4,7 @@ import io.github.kingg22.godot.api.builtin.StringName
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.singleton.ClassDB
 import io.github.kingg22.godot.internal.binding.BindingProcAddressHolder
+import io.github.kingg22.godot.internal.binding.ConstructionContext
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ObjectBinding
 import io.github.kingg22.godot.internal.binding.getInstance
@@ -25,11 +26,12 @@ val notificationFunc: GDExtensionClassNotification2 = staticCFunction { instance
     val _ = reversed
 }
 
+@OptIn(InternalBinding::class)
 val createInstanceFunc: GDExtensionClassCreateInstance2 = staticCFunction { _, _ ->
     println("CreateInstanceFunc: Creating CustomSignalClass instance")
     val base = ClassDB.instance.instantiate("Node".toStringName()).toObject().rawPtr
     println("CreateInstanceFunc: Base Node constructed")
-    val self = CustomSignalClass(base)
+    val self = ConstructionContext.wrapping(base, CustomSignalClass::class, ::CustomSignalClass)
     println("CreateInstanceFunc: Wrapper constructed")
     val selfRef = StableRef.create(self)
     println("CreateInstanceFunc: Ref created")
