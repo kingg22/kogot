@@ -957,6 +957,7 @@
   "955": "MatrixOpenXRDpadBindingModifier",
   "956": "MatrixOpenXRExtensionWrapper",
   "957": "MatrixOpenXRExtensionWrapperExtension",
+  "958": "MatrixAnimatableBody2D",
   "959": "MatrixOpenXRFutureExtension",
   "960": "MatrixOpenXRHand",
   "961": "MatrixOpenXRHapticVibration",
