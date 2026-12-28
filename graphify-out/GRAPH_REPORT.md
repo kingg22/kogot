@@ -1,7 +1,7 @@
 # Graph Report - kogot  (2026-12-27)
 
 ## Corpus Check
-- 567 files · ~12,927,345 words
+- 567 files · ~12,927,366 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e14c7437`
+- Built from commit: `a1265bc8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -2158,7 +2158,7 @@ Nodes (24): GodotObject, GodotNative, Convert, bindConstructed(), BindingSlot, c
 
 ### Community 536 - "InheritanceMatrix.kt"
 Cohesion: 0.10
-Nodes (20): AcceptDialog, AudioEffectBandLimitFilter, AudioEffectEQ21, AudioStreamPlayer2D, MainLoop, MatrixAcceptDialog, MatrixAudioEffectBandLimitFilter, MatrixAudioEffectEQ21 (+12 more)
+Nodes (20): AnimatableBody2D, AudioEffectBandLimitFilter, AudioEffectEQ21, AudioStreamPlayer2D, MainLoop, MatrixAnimatableBody2D, MatrixAudioEffectBandLimitFilter, MatrixAudioEffectEQ21 (+12 more)
 
 ### Community 537 - "PrepareGodotTestHostTask"
 Cohesion: 0.10
