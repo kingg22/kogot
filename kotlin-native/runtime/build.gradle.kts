@@ -29,6 +29,7 @@ kotlin {
 
     sourceSets.nativeTest.dependencies {
         implementation(libs.kotlin.test)
+        implementation(libs.kotlinx.coroutines.core)
     }
 
     linuxX64()
