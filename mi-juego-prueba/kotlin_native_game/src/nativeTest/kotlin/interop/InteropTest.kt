@@ -265,6 +265,12 @@ func is_variant(info: Dictionary) -> bool:
 
 func t_variant_return_metadata():
 	var returned: Dictionary = method_info("TestInteropTarget", "echoVariant")["return"]
+	var property := {}
+	for p in ClassDB.class_get_property_list("TestInteropTarget", true):
+		if p["name"] == "payload":
+			property = p
+	if property.is_empty() or not is_variant(property) or property["class_name"] != &"":
+		return ok(false, property)
 	return ok(is_variant(returned) and returned["class_name"] == &"", returned)
 
 

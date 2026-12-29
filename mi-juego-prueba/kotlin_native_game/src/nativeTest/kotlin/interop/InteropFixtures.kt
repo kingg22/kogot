@@ -88,6 +88,8 @@ class TestInteropTarget :
 
     @Export var ratio: Float = 0.5f
 
+    @Export var payload: Variant = Variant()
+
     @RegisterSignal
     val pinged by signal<(value: Long, text: String) -> Unit>()
 
