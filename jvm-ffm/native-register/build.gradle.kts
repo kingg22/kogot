@@ -1,3 +1,5 @@
+import java.io.ByteArrayOutputStream
+
 // Builds the C launcher and lays out a runnable Godot project for the Java FFM spike (macOS and Linux).
 //   ./gradlew :jvm-ffm:native-register:spikeProject
 //   ./gradlew :jvm-ffm:native-register:runSpike      (needs GODOT_BIN)
@@ -68,7 +70,18 @@ tasks.register<Exec>("runSpike") {
     val dir = spikeDir
     val godot = providers.environmentVariable("GODOT_BIN")
     doFirst {
+        // Created here: a stream captured from the script would break the configuration cache.
+        standardOutput = ByteArrayOutputStream()
         environment("JAVA_HOME", jdkHome.get())
         commandLine(godot.get(), "--headless", "--path", dir.get().asFile.absolutePath, "--quit-after", "10")
+    }
+    // The run fails unless the log shows that the engine drove the class and answered its calls.
+    doLast {
+        val output = (this as Exec).standardOutput.toString()
+        println(output)
+        val expected =
+            listOf("SpikeNode._ready", "SpikeNode children=1 priority=7", "SpikeNode freed after 10 _process")
+        val missing = expected.filterNot { it in output }
+        check(missing.isEmpty()) { "The spike run did not print: $missing" }
     }
 }
