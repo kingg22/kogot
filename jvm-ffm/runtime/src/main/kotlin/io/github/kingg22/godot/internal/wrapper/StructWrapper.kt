@@ -131,7 +131,7 @@ fun GDExtensionClassCreationInfo5(
     GDExtensionClassCreationInfo4.is_abstract(struct, if (isAbstract) 1 else 0)
     GDExtensionClassCreationInfo4.is_exposed(struct, if (isExposed) 1 else 0)
     GDExtensionClassCreationInfo4.is_runtime(struct, if (isRuntime) 1 else 0)
-    GDExtensionClassCreationInfo4.icon_path(struct, allocator.allocateFrom(iconPath))
+    GDExtensionClassCreationInfo4.icon_path(struct, iconPath?.let(allocator::allocateFrom) ?: MemorySegment.NULL)
     GDExtensionClassCreationInfo4.create_instance_func(struct, createInstanceFunc)
     GDExtensionClassCreationInfo4.free_instance_func(struct, freeInstanceFunc)
 

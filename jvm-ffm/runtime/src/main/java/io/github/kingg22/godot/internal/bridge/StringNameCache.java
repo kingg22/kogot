@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Caches StringName values created via GDExtension. */
 final class StringNameCache {
-    private static final long STRING_NAME_BYTES = 4;
+    // A StringName is one pointer to the interned data: two equal names hold the same value.
+    private static final long STRING_NAME_BYTES = ValueLayout.ADDRESS.byteSize();
     private static final ValueLayout.OfInt STRING_NAME_LAYOUT = ValueLayout.JAVA_INT;
 
     private final GodotFFI ffi;
@@ -22,7 +23,7 @@ final class StringNameCache {
 
     MemorySegment get(final String value) {
         return cache.computeIfAbsent(value, key -> {
-            final var stringName = arena.allocate(STRING_NAME_BYTES);
+            final var stringName = arena.allocate(STRING_NAME_BYTES, STRING_NAME_BYTES);
             final var cString = arena.allocateFrom(key);
             ffi.stringNameNewWithUtf8Chars(stringName, cString);
             return stringName;
