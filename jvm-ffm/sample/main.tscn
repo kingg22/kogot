@@ -3,3 +3,5 @@
 [node name="Main" type="Node"]
 
 [node name="Spike" type="SpikeNode" parent="."]
+
+[node name="Child" type="Node" parent="Spike"]

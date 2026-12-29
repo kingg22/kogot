@@ -42,7 +42,7 @@ public final class BridgeContext implements AutoCloseable {
         if (instance == null) {
             throw new IllegalStateException("BridgeContext not initialized for SCENE");
         }
-        instance.classDB.registerClass(SpikeNode.definition());
+        instance.classDB.registerClass(SpikeNode.definition(instance.classDB.getEngine()));
     }
 
     /** EDITOR-level hook: place editor-only integrations here. */

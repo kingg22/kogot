@@ -28,15 +28,16 @@ class ClassDBBridge internal constructor(
     private val classes: MutableMap<Long, ClassEntry<Any>> = ConcurrentHashMap()
     private val methods: MutableMap<Long, MethodHandler> = ConcurrentHashMap()
 
-    // The "instance pointer" Godot hands back is just this id: nothing native to allocate or free per object.
-    private val instances: MutableMap<Long, Any> = ConcurrentHashMap()
-    private val instanceIdGenerator = AtomicLong(1)
+    // The "instance pointer" Godot hands back is a slot of this table: nothing native to allocate or free per object.
+    private val instances = InstanceTable()
     private val registeredNames = ArrayDeque<MemorySegment>()
 
     private val methodCallStub: MemorySegment
     private val createInstanceStub: MemorySegment
     private val freeInstanceStub: MemorySegment
     private val instanceToString: MemorySegment
+
+    val engine = EngineCalls(ffi, stringNames)
     private val getVirtualStub: MemorySegment
     private val readyStub: MemorySegment
     private val processStub: MemorySegment
@@ -68,9 +69,8 @@ class ClassDBBridge internal constructor(
     // An exception that escapes an upcall kills the whole process, so every callback catches Throwable.
     private val onCreateInstance = GDExtensionClassCreateInstance2.Function {
             classUserdata: MemorySegment,
-            _: Byte,
+            notifyPostInitialize: Byte,
         ->
-        // TODO send NOTIFICATION_POSTINITIALIZE when asked to: it needs calling engine methods.
         try {
             val classId =
                 classUserdata.reinterpret(ValueLayout.JAVA_LONG.byteSize()).get(ValueLayout.JAVA_LONG, 0)
@@ -80,9 +80,10 @@ class ClassDBBridge internal constructor(
             val objectPtr = ffi.classdbConstructObject2(entry.parentName)
             if (objectPtr == MemorySegment.NULL) return@Function MemorySegment.NULL
 
-            val instanceId = instanceIdGenerator.getAndIncrement()
-            instances[instanceId] = instance
+            val instanceId = instances.add(instance)
             ffi.objectSetInstance(objectPtr, entry.className, MemorySegment.ofAddress(instanceId))
+            (instance as? NodeVirtuals)?.attached(objectPtr)
+            if (notifyPostInitialize != 0.toByte()) engine.notification(objectPtr, NOTIFICATION_POSTINITIALIZE)
             objectPtr
         } catch (t: Throwable) {
             t.printStackTrace()
@@ -224,6 +225,10 @@ class ClassDBBridge internal constructor(
         )
 
         ffi.classdbRegisterExtensionClassMethod(stringNames.get(className), methodInfo)
+    }
+
+    private companion object {
+        const val NOTIFICATION_POSTINITIALIZE = 0
     }
 
     /** Dispatches a ClassDB method call into Java.  */
