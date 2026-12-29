@@ -1,6 +1,7 @@
 package io.github.kingg22.godot.internal.bridge
 
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceClassdbGetMethodBind
+import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceObjectDestroy
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceObjectMethodBindPtrcall
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
@@ -15,6 +16,7 @@ import java.lang.foreign.ValueLayout.JAVA_LONG
 class EngineCalls internal constructor(private val ffi: GodotFFI, private val stringNames: StringNameCache) {
     private val getMethodBind = ffi.lookup("classdb_get_method_bind")
     private val ptrcall = ffi.lookup("object_method_bind_ptrcall")
+    private val objectDestroy = ffi.lookup("object_destroy")
 
     private val notificationBind by lazy { methodBind("Object", "notification", 4023243586) }
     private val getChildCountBind by lazy { methodBind("Node", "get_child_count", 894402480) }
@@ -34,6 +36,18 @@ class EngineCalls internal constructor(private val ffi: GodotFFI, private val st
             setAtIndex(ADDRESS, 0, first)
             setAtIndex(ADDRESS, 1, second)
         }
+    }
+
+    /** Creates an engine object of [className] that the caller owns and must [destroy]. */
+    fun newObject(className: String): MemorySegment {
+        val owner = ffi.classdbConstructObject2(stringNames.get(className))
+        check(owner != MemorySegment.NULL) { "The engine refused to construct $className" }
+        notification(owner, 0) // NOTIFICATION_POSTINITIALIZE
+        return owner
+    }
+
+    fun destroy(owner: MemorySegment) {
+        GDExtensionInterfaceObjectDestroy.invoke(objectDestroy, owner)
     }
 
     fun notification(owner: MemorySegment, what: Int, reversed: Boolean = false) {

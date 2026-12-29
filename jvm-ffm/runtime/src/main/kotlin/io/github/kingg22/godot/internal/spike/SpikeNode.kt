@@ -32,6 +32,7 @@ class SpikeNode(private val engine: EngineCalls) : NodeVirtuals {
         measure("get_child_count") { checksum += engine.getChildCount(owner) }
         measure("get_process_priority") { checksum += engine.getProcessPriority(owner) }
         measure("set_process_priority") { engine.setProcessPriority(owner, 7) }
+        measure("node_new_destroy") { engine.destroy(engine.newObject("Node")) }
         println("[Java] checksum $checksum")
     }
 
