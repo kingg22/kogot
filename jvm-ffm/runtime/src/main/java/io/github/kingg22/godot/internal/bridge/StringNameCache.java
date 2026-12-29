@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentHashMap;
 final class StringNameCache {
     // A StringName is one pointer to the interned data: two equal names hold the same value.
     private static final long STRING_NAME_BYTES = ValueLayout.ADDRESS.byteSize();
-    private static final ValueLayout.OfInt STRING_NAME_LAYOUT = ValueLayout.JAVA_INT;
 
     private final GodotFFI ffi;
     private final Arena arena;
@@ -30,8 +29,8 @@ final class StringNameCache {
         });
     }
 
-    int idOf(final MemorySegment stringName) {
-        final var slice = stringName.reinterpret(STRING_NAME_BYTES);
-        return slice.get(STRING_NAME_LAYOUT, 0);
+    /** The whole pointer a StringName holds: equal names give the same id, different names different ids. */
+    long idOf(final MemorySegment stringName) {
+        return stringName.reinterpret(STRING_NAME_BYTES).get(ValueLayout.JAVA_LONG, 0);
     }
 }

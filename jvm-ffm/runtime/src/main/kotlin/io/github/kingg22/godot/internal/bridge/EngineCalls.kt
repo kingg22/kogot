@@ -42,7 +42,12 @@ class EngineCalls internal constructor(private val ffi: GodotFFI, private val st
     fun newObject(className: String): MemorySegment {
         val owner = ffi.classdbConstructObject2(stringNames.get(className))
         check(owner != MemorySegment.NULL) { "The engine refused to construct $className" }
-        notification(owner, 0) // NOTIFICATION_POSTINITIALIZE
+        try {
+            notification(owner, 0) // NOTIFICATION_POSTINITIALIZE
+        } catch (t: Throwable) {
+            destroy(owner)
+            throw t
+        }
         return owner
     }
 

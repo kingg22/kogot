@@ -20,9 +20,9 @@ public final class ScriptInstanceBridge {
     /** Callback interface used by script instances for method dispatch. */
     @FunctionalInterface
     public interface ScriptInstance {
-        void call(int methodId, MemorySegment args, long argCount, MemorySegment returnValue, MemorySegment error);
+        void call(long methodId, MemorySegment args, long argCount, MemorySegment returnValue, MemorySegment error);
 
-        default boolean hasMethod(final int methodId) {
+        default boolean hasMethod(final long methodId) {
             return false;
         }
     }
@@ -72,7 +72,7 @@ public final class ScriptInstanceBridge {
         if (handle == null) {
             return 0;
         }
-        final int methodId = stringNames.idOf(method);
+        final long methodId = stringNames.idOf(method);
         return (byte) (handle.instance.hasMethod(methodId) ? 1 : 0);
     }
 
@@ -89,7 +89,7 @@ public final class ScriptInstanceBridge {
             ffi.variantNewNil(returnValue);
             return;
         }
-        final int methodId = stringNames.idOf(method);
+        final long methodId = stringNames.idOf(method);
         handle.instance.call(methodId, args, argCount, returnValue, error);
     }
 

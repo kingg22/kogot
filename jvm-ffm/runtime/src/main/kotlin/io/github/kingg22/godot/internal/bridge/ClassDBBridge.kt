@@ -41,8 +41,8 @@ class ClassDBBridge internal constructor(
     private val getVirtualStub: MemorySegment
     private val readyStub: MemorySegment
     private val processStub: MemorySegment
-    private val readyName = nameValue(stringNames.get("_ready"))
-    private val processName = nameValue(stringNames.get("_process"))
+    private val readyName = stringNames.idOf(stringNames.get("_ready"))
+    private val processName = stringNames.idOf(stringNames.get("_process"))
 
     private val onMethodCall = GDExtensionClassMethodCall.Function {
             methodUserdata: MemorySegment,
@@ -63,7 +63,12 @@ class ClassDBBridge internal constructor(
             return@Function
         }
 
-        handler.invoke(instance, args, argCount, returnValue, error, ffi)
+        try {
+            handler.invoke(instance, args, argCount, returnValue, error, ffi)
+        } catch (t: Throwable) {
+            t.printStackTrace()
+            GDExtensionCallError(error, GDExtensionCallErrorType.GDEXTENSION_CALL_ERROR_INVALID_METHOD, 0, 0)
+        }
     }
 
     // An exception that escapes an upcall kills the whole process, so every callback catches Throwable.
@@ -71,23 +76,35 @@ class ClassDBBridge internal constructor(
             classUserdata: MemorySegment,
             notifyPostInitialize: Byte,
         ->
+        createInstance(classUserdata, notifyPostInitialize != 0.toByte())
+    }
+
+    /** Builds the engine object and binds a new Java instance to it, or leaves nothing behind and returns NULL. */
+    private fun createInstance(classUserdata: MemorySegment, notifyPostInitialize: Boolean): MemorySegment {
+        var objectPtr = MemorySegment.NULL
+        var instanceId = 0L
+        var bound = false
         try {
             val classId =
                 classUserdata.reinterpret(ValueLayout.JAVA_LONG.byteSize()).get(ValueLayout.JAVA_LONG, 0)
-            val entry = classes[classId] ?: return@Function MemorySegment.NULL
+            val entry = classes[classId] ?: return MemorySegment.NULL
             val instance = requireNotNull(entry.definition.factory.get()) { "Instance factory returned null" }
 
-            val objectPtr = ffi.classdbConstructObject2(entry.parentName)
-            if (objectPtr == MemorySegment.NULL) return@Function MemorySegment.NULL
+            objectPtr = ffi.classdbConstructObject2(entry.parentName)
+            if (objectPtr == MemorySegment.NULL) return MemorySegment.NULL
 
-            val instanceId = instances.add(instance)
+            instanceId = instances.add(instance)
             ffi.objectSetInstance(objectPtr, entry.className, MemorySegment.ofAddress(instanceId))
+            bound = true
             (instance as? NodeVirtuals)?.attached(objectPtr)
-            if (notifyPostInitialize != 0.toByte()) engine.notification(objectPtr, NOTIFICATION_POSTINITIALIZE)
-            objectPtr
+            if (notifyPostInitialize) engine.notification(objectPtr, NOTIFICATION_POSTINITIALIZE)
+            return objectPtr
         } catch (t: Throwable) {
             t.printStackTrace()
-            MemorySegment.NULL
+            // Destroying a bound object also frees its slot, through free_instance.
+            if (!bound && instanceId != 0L) checkNotNull(instances.remove(instanceId))
+            if (objectPtr != MemorySegment.NULL) engine.destroy(objectPtr)
+            return MemorySegment.NULL
         }
     }
 
@@ -107,7 +124,7 @@ class ClassDBBridge internal constructor(
             name: MemorySegment,
             _: Int,
         ->
-        when (nameValue(name)) {
+        when (stringNames.idOf(name)) {
             readyName -> readyStub
             processName -> processStub
             else -> MemorySegment.NULL
@@ -143,9 +160,6 @@ class ClassDBBridge internal constructor(
         }
     }
 
-    private fun nameValue(stringName: MemorySegment): Long =
-        stringName.reinterpret(ValueLayout.JAVA_LONG.byteSize()).get(ValueLayout.JAVA_LONG, 0)
-
     private val onToString = GDExtensionClassToString.Function {
             instance: MemorySegment?,
             _: MemorySegment?,
@@ -159,8 +173,8 @@ class ClassDBBridge internal constructor(
         try {
             val message = target.toString()
             ffi.stringNameNewWithUtf8Chars(out!!, arena.allocateFrom(message))
-        } catch (e: Exception) {
-            System.err.println("Catch exception during toString: " + e.message)
+        } catch (t: Throwable) {
+            t.printStackTrace()
         }
     }
 

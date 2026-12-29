@@ -19,7 +19,7 @@ Quick navigation aid for the kogot codebase. Where to find what.
 | `kotlin-native/binding/`         | Runtime binding registration                                              | `ClassRegistrationHelpers.kt`, `SignalRegistration.kt`, `NodeVirtualCalls.kt` |
 | `kotlin-native/ffi/`             | Low-level FFI to Godot C functions                                        | `.def` cinterop files                                 |
 | `kotlin-native/runtime/`         | Kotlin/Native runtime support                                             | -                                                      |
-| `jvm-ffm/`                       | Java FFM integration. **Paused/on hold**: this project is exploration-first — Kotlin/Native is being worked out completely first since it's the harder target; whatever gets learned there should replicate more easily to Java FFM afterward. Not being actively developed right now. | `api/`, `ffm/`, `runtime/`, `native-register/`        |
+| `jvm-ffm/`                       | Java FFM integration. **Spike only**: a hand-written backend measured against Kotlin/Native (see `jvm-ffm/README.md`), not a usable binding. This project is exploration-first — Kotlin/Native is worked out first since it's the harder target. | `api/`, `ffm/`, `runtime/`, `native-register/`        |
 | `build-logic/`                   | Gradle convention plugins                                                 | `buildlogic.*.gradle.kts`                             |
 
 ## Generated vs Hand-Written
