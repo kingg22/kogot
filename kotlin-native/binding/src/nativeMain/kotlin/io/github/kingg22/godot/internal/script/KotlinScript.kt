@@ -18,6 +18,7 @@ import io.github.kingg22.godot.api.core.ScriptLanguage
 import io.github.kingg22.godot.api.core.refcounted.Script
 import io.github.kingg22.godot.api.core.refcounted.ScriptExtension
 import io.github.kingg22.godot.internal.binding.InternalBinding
+import io.github.kingg22.godot.internal.binding.propertyUsage
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.alloc
@@ -163,11 +164,11 @@ public class KotlinScript(
         for ((name, type) in entry.properties) {
             VariantDictionary().use { dict ->
                 dict.setEntry("name", name.toVariant())
-                dict.setEntry("class_name", entry.className.toVariant())
+                dict.setEntry("class_name", "".toVariant())
                 dict.setEntry("type", type.value.toVariant())
                 dict.setEntry("hint", PropertyHint.NONE.value.toVariant())
                 dict.setEntry("hint_string", "".toVariant())
-                dict.setEntry("usage", PropertyUsageFlags.DEFAULT.value.toVariant())
+                dict.setEntry("usage", propertyUsage(type).value.toVariant())
                 result.add(dict) // the array keeps its own reference, `dict` is closed right after
             }
         }

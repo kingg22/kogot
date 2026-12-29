@@ -85,6 +85,24 @@ class ExportTypesTest {
         }
 
     @Test
+    fun `a Variant parameter, return or property is registered as NIL, not as OBJECT`() = runKogotProcessor(
+        player(
+            """
+            @Export var raw: Variant = Variant()
+            @ExportMethod fun echo(value: Variant): Variant = value
+            """,
+        ),
+    ) {
+        hasNoKogotDiagnostics()
+        generatedSourceFileWithPath("game/Player_Binding.kt").apply {
+            contains("returnType = Variant.Type.NIL")
+            contains("MethodArgument(Variant.Type.NIL, \"value\")")
+            contains("registerProperty(\"Player\", \"raw\", Variant.Type.NIL")
+            doesNotContain("Variant.Type.OBJECT")
+        }
+    }
+
+    @Test
     fun `a Variant return is copied without converting it`() = runKogotProcessor(
         player(
             """

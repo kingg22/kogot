@@ -36,7 +36,7 @@ public data class MethodArgument(
     val hint: EnumMask<PropertyHint> = EnumMask.of(PropertyHint.NONE),
     val hintString: String = "",
     val usage: EnumMask<PropertyUsageFlags> = EnumMask.of(PropertyUsageFlags.DEFAULT),
-    /** The Godot class of an `OBJECT` argument. */
+    /** The Godot class of an `OBJECT` argument, `null` for any other type. */
     val className: String? = null,
 )
 
@@ -52,7 +52,7 @@ public data class MethodArgument(
  * @param methodName The name of the method to register
  * @param flags Bitfield Method flags (e.g., GDEXTENSION_METHOD_FLAG_NORMAL)
  * @param hasReturnValue Whether the method returns a value
- * @param returnType The Variant type of the return value
+ * @param returnType The Variant type of the return value; `NIL` with [hasReturnValue] means it returns a `Variant`
  * @param returnClassName The Godot class of an `OBJECT` return value
  * @param arguments List of method arguments
  * @param callFunction The function pointer to call when the method is invoked
@@ -83,11 +83,11 @@ public fun registerMethod(
                     val returnValueInfo = if (hasReturnValue) {
                         alloc<GDExtensionPropertyInfo> {
                             type = returnTypeGde
-                            name = methodNameStr.rawPtr
-                            class_name = returnClassName?.let { record(it) } ?: classNameStr.rawPtr
+                            name = record("")
+                            class_name = record(returnClassName.orEmpty())
                             hint = PropertyHint.NONE.value.toUInt()
                             hint_string = record("")
-                            usage = PropertyUsageFlags.DEFAULT.value.toUInt()
+                            usage = propertyUsage(returnType).value.toUInt()
                         }.ptr
                     } else {
                         null
@@ -100,10 +100,10 @@ public fun registerMethod(
 
                             this.type = arg.type.toGDE()
                             this.name = record(arg.name)
-                            this.class_name = arg.className?.let { record(it) } ?: classNameStr.rawPtr
+                            this.class_name = record(arg.className.orEmpty())
                             this.hint = arg.hint.value.toUInt()
                             this.hint_string = record(arg.hintString)
-                            this.usage = arg.usage.value.toUInt()
+                            this.usage = propertyUsage(arg.type, arg.usage).value.toUInt()
                         }
                     } else {
                         null

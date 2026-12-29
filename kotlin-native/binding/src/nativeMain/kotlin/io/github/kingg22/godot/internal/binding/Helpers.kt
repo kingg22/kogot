@@ -1,7 +1,10 @@
 package io.github.kingg22.godot.internal.binding
 
+import io.github.kingg22.godot.api.EnumMask
+import io.github.kingg22.godot.api.PropertyUsageFlags
 import io.github.kingg22.godot.api.builtin.GodotString
 import io.github.kingg22.godot.api.builtin.StringName
+import io.github.kingg22.godot.api.builtin.Variant
 import io.github.kingg22.godot.api.builtin.toGodotString
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.internal.ffi.GDExtensionCallError
@@ -44,6 +47,15 @@ public inline fun <R> withTransientGodotStrings(block: (record: (String) -> COpa
         for (string in strings) string.close()
     }
 }
+
+/**
+ * The usage flags of a `GDExtensionPropertyInfo` of [type]. A `NIL` argument, return value or property holds a
+ * `Variant`, which Godot only tells apart from "nothing" by [PropertyUsageFlags.NIL_IS_VARIANT].
+ */
+internal fun propertyUsage(
+    type: Variant.Type,
+    usage: EnumMask<PropertyUsageFlags> = EnumMask.of(PropertyUsageFlags.DEFAULT),
+): EnumMask<PropertyUsageFlags> = if (type == Variant.Type.NIL) usage or PropertyUsageFlags.NIL_IS_VARIANT else usage
 
 @InternalBinding
 public fun CPointer<GDExtensionCallError>?.write(

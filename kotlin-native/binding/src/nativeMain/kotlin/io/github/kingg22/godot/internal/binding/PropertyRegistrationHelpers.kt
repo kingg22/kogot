@@ -41,16 +41,15 @@ public fun registerProperty(
     className.toStringName().use { classNameStr ->
         propertyName.toStringName().use { propertyNameStr ->
             hintString.toStringName().use { hintStringStr ->
-                val propertyInfo = cValue<GDExtensionPropertyInfo> {
-                    this.type = variantType.toGDE()
-                    this.name = propertyNameStr.rawPtr
-                    this.class_name = classNameStr.rawPtr
-                    this.hint = hint.value.toUInt()
-                    this.hint_string = hintStringStr.rawPtr
-                    this.usage = usage.value.toUInt()
-                }
-
                 withTransientStringNames { record ->
+                    val propertyInfo = cValue<GDExtensionPropertyInfo> {
+                        this.type = variantType.toGDE()
+                        this.name = propertyNameStr.rawPtr
+                        this.class_name = record("")
+                        this.hint = hint.value.toUInt()
+                        this.hint_string = hintStringStr.rawPtr
+                        this.usage = propertyUsage(variantType, usage).value.toUInt()
+                    }
                     memScoped {
                         ClassDBBinding.registerExtensionClassPropertyRaw(
                             BindingProcAddressHolder.library,

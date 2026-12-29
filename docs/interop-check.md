@@ -5,7 +5,7 @@ Medido en Godot 4.7.2 oficial (headless, Linux x86_64) con `InteropTest`
 clases Kotlin de `InteropFixtures.kt` y comprueba, desde GDScript, cada valor que cruza la frontera en las dos
 direcciones.
 
-Resultado actual, igual en 3 de 3 corridas: **45 PASS y 3 FAIL a propósito** (#246 ×2 y #249). No hay crash.
+Resultado actual: **todos PASS**; los bugs abiertos se comprueban con `assertKnownBug`. No hay crash.
 
 ## Qué funciona
 
@@ -45,7 +45,6 @@ El resto de las `*Extension` se despacha por completo.
 | Issue | Severidad | Qué pasa |
 |---|---|---|
 | #245 | **crash** | Una llamada **tipada** de GDScript a un `@ExportMethod` (`var t := TestOne.new(); var r: int = t.addTwo(2, 3)`) crashea el motor con SIGSEGV: kogot registra los métodos con `ptrcall_func = null`. Pasa también con el `TestOne.addTwo` que ya existía, y dentro de una clase GDScript que hereda de Kotlin si sus parámetros tienen tipo. Las propiedades `@Export` y las señales no se ven afectadas. |
-| #246 | alta | La metadata de los métodos pone `class_name = <clase dueña>` en todos los argumentos y el retorno, y registra un parámetro `Variant` como `OBJECT`. GDScript **no parsea** un script que pase un `int`, `Color` o `Array` a un parámetro `Variant` si conoce el tipo del receptor, aunque sea inferido (`var t = InteropTarget.new()`). |
 | #248 | media | No se puede escribir un `@ExportMethod` que no devuelva nada (`Unit`), ni uno con parámetros o retorno de objeto. |
 | #249 | media | Los 37 virtuales de `*Extension` que no se despachan, en silencio. |
 | #250 | baja | `getValue<GodotArray<Long>>()` o `getValue<Dictionary<String, Long>>()` sobre un contenedor sin tipo lanza *"Expected class GodotArray but got class GodotArray"*, y GDScript lo reporta como *"Nonexistent function"*. |
@@ -53,7 +52,7 @@ El resto de las `*Extension` se despacha por completo.
 ## Cómo está escrita la prueba, por los bugs de arriba
 
 - Los objetos Kotlin se guardan en variables **sin tipo** y el objetivo principal se crea con `ClassDB.instantiate`. Con
-  tipos, la escena no parsea (#246) o crashea (#245).
+  tipos, la llamada crashea (#245).
 - En lugar de devolver objetos se compara la identidad del lado Kotlin (#248).
 - Las clases `*ServerExtension` no se instancian aquí: instanciar una reemplaza el singleton del motor (ver
   `docs/inheritance-matrix.md`).

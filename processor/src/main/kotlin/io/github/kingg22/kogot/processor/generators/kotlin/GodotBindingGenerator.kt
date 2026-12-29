@@ -581,15 +581,7 @@ class GodotBindingGenerator(
                 val variantType = if (godotClassName != null) {
                     "OBJECT"
                 } else {
-                    when (parameter.type.qualifiedName) {
-                        // NIL marks a Variant argument (any type) in a signal signature.
-                        VARIANT_CLASS_NAME.canonicalName -> "NIL"
-
-                        // Short travels as INT; the resolver does not map it (it is shared with @Export).
-                        GodotPrimitives.SHORT -> "INT"
-
-                        else -> typeResolver.resolve(parameter.type.qualifiedName)
-                    }
+                    typeResolver.resolve(parameter.type.qualifiedName)
                 }
                 val arguments = listOfNotNull(
                     CodeBlock.of("%T.%L", VARIANT_TYPE_CLASS_NAME, variantType),

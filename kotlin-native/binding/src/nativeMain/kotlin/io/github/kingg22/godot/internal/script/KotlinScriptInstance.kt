@@ -14,6 +14,7 @@ import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ScriptBinding
 import io.github.kingg22.godot.internal.binding.StringBinding
 import io.github.kingg22.godot.internal.binding.guardCallback
+import io.github.kingg22.godot.internal.binding.propertyUsage
 import io.github.kingg22.godot.internal.ffi.*
 import kotlinx.cinterop.*
 import kotlin.concurrent.AtomicReference
@@ -177,15 +178,15 @@ public fun createKotlinScriptInstance(script: KotlinScript, forObject: GodotObje
                     if (properties.isEmpty()) {
                         null
                     } else {
-                        val classNameStr = internedName(s.entry.className)
+                        val noClassName = internedName("")
                         val result = nativeHeap.allocArray<GDExtensionPropertyInfo>(properties.size) { index ->
                             val prop = properties[index]
                             type = prop.type.toGDE()
                             name = internedName(prop.name).rawPtr
-                            class_name = classNameStr.rawPtr
+                            class_name = noClassName.rawPtr
                             hint = PropertyHint.NONE.value.toUInt()
                             hint_string = emptyHintString.rawPtr
-                            usage = PropertyUsageFlags.DEFAULT.value.toUInt()
+                            usage = propertyUsage(prop.type).value.toUInt()
                         }
                         result
                     }

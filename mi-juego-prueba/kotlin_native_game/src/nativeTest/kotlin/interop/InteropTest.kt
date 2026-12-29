@@ -27,17 +27,13 @@ import kotlin.test.assertEquals
 class InteropTest {
     // region metadata (#246)
 
-    /**
-     * #246 is open: a Variant parameter is registered as OBJECT with the owner class, not as Variant
-     * (NIL + NIL_IS_VARIANT). Passes while that holds; see [assertKnownBug].
-     */
-    @Test fun variantParameterIsNotRegisteredAsVariant_246() = assertKnownBug("#246") { gd("t_variant_param_metadata") }
+    @Test fun variantParameterIsRegisteredAsVariant() = gd("t_variant_param_metadata")
 
-    /**
-     * #246 is open: an int parameter gets the owner class as `class_name` instead of none. Passes while that holds; see
-     * [assertKnownBug].
-     */
-    @Test fun intParameterHasTheOwnerClassName_246() = assertKnownBug("#246") { gd("t_int_param_metadata") }
+    @Test fun variantReturnAndPropertyAreRegisteredAsVariant() = gd("t_variant_return_metadata")
+
+    @Test fun onlyObjectsHaveAClassName() = gd("t_class_name_metadata")
+
+    @Test fun typedReceiverPassesAnyValueToAVariantParameter() = gd("t_typed_variant_call")
 
     // endregion
 
@@ -249,9 +245,8 @@ func method_info(cls: StringName, method: String) -> Dictionary:
 	return {}
 
 
-# Built through ClassDB on purpose. With `TestInteropTarget.new()` (typed or not, GDScript infers it) the static checker
-# refuses to parse every call that passes a non-object to a Variant parameter, because kogot registers those
-# parameters as OBJECT of the class (#246).
+# Built through ClassDB on purpose. With `TestInteropTarget.new()` (typed or not, GDScript infers it) every call is
+# typed, and typed calls still crash (#245).
 func target():
 	var t: Object = ClassDB.instantiate(&"TestInteropTarget")
 	add_child(t)
@@ -261,12 +256,39 @@ func target():
 func t_variant_param_metadata():
 	var info := method_info("TestInteropTarget", "variantType")
 	var arg: Dictionary = info["args"][0]
-	return ok(arg["type"] == TYPE_NIL and arg["usage"] & PROPERTY_USAGE_NIL_IS_VARIANT != 0, arg)
+	return ok(is_variant(arg) and arg["class_name"] == &"", arg)
 
 
-func t_int_param_metadata():
-	var int_arg: Dictionary = method_info("TestInteropTarget", "addInts")["args"][0]
-	return ok(int_arg["type"] == TYPE_INT and int_arg["class_name"] == &"", int_arg)
+func is_variant(info: Dictionary) -> bool:
+	return info["type"] == TYPE_NIL and info["usage"] & PROPERTY_USAGE_NIL_IS_VARIANT != 0
+
+
+func t_variant_return_metadata():
+	var returned: Dictionary = method_info("TestInteropTarget", "echoVariant")["return"]
+	return ok(is_variant(returned) and returned["class_name"] == &"", returned)
+
+
+func t_class_name_metadata():
+	var add := method_info("TestInteropTarget", "addInts")
+	var infos: Array = add["args"] + [add["return"]]
+	infos += method_info("TestInteropTarget", "variantType")["args"]
+	for property in ClassDB.class_get_property_list("TestInteropTarget", true):
+		infos.append(property)
+	var named := infos.filter(func(info): return info["class_name"] != &"")
+	return ok(named.is_empty(), named)
+
+
+# Only parsed, never run: a statically typed call to an @ExportMethod crashes the engine (#245).
+func t_typed_variant_call():
+	var script := GDScript.new()
+	script.source_code = "extends Node\n" \
+		+ "func f():\n" \
+		+ "\tvar t := TestInteropTarget.new()\n" \
+		+ "\tt.variantType(42)\n" \
+		+ "\tt.variantType(Color.RED)\n" \
+		+ "\tt.variantType([1])\n"
+	var error := script.reload()
+	return ok(error == OK, error_string(error))
 
 
 func t_int():

@@ -30,11 +30,8 @@ public fun registerCustomSignal(className: String, signal: RegisterSignal) {
                             this.class_name = recordName(if (param.type == Variant.Type.OBJECT) param.className else "")
                             this.hint = param.hint.value.toUInt()
                             this.hint_string = recordString(param.hintString)
-                            this.usage = param.usages
-                                .ifEmpty { arrayOf(PropertyUsageFlags.DEFAULT) }
-                                .toEnumMask()
-                                .value
-                                .toUInt()
+                            val usages = param.usages.ifEmpty { arrayOf(PropertyUsageFlags.DEFAULT) }.toEnumMask()
+                            this.usage = propertyUsage(param.type, usages).value.toUInt()
                         }
                         ClassDBBinding.registerExtensionClassSignalRaw(
                             BindingProcAddressHolder.library,

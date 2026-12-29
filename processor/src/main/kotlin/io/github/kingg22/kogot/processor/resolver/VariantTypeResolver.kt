@@ -21,6 +21,9 @@ class DefaultVariantTypeResolver : VariantTypeResolver {
 
         GodotPrimitives.STRING, "io.github.kingg22.godot.api.builtin.GodotString" -> "STRING"
 
+        // "Any type": the binding adds `NIL_IS_VARIANT`.
+        "io.github.kingg22.godot.api.builtin.Variant" -> "NIL"
+
         "io.github.kingg22.godot.api.builtin.Vector2" -> "VECTOR2"
 
         "io.github.kingg22.godot.api.builtin.Vector2i" -> "VECTOR2I"
