@@ -1,5 +1,6 @@
 package io.github.kingg22.godot.internal.bridge;
 
+import io.github.kingg22.godot.internal.spike.SpikeNode;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.Arena;
@@ -41,7 +42,7 @@ public final class BridgeContext implements AutoCloseable {
         if (instance == null) {
             throw new IllegalStateException("BridgeContext not initialized for SCENE");
         }
-        // Intentionally lightweight in early development.
+        instance.classDB.registerClass(SpikeNode.definition());
     }
 
     /** EDITOR-level hook: place editor-only integrations here. */
@@ -95,6 +96,7 @@ public final class BridgeContext implements AutoCloseable {
 
     @Override
     public void close() {
+        classDB.close();
         arena.close();
     }
 }

@@ -4,6 +4,7 @@ import io.github.kingg22.godot.internal.ffm.GDExtensionGodotVersion2;
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceClassdbConstructObject2;
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceClassdbRegisterExtensionClass5;
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceClassdbRegisterExtensionClassMethod;
+import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceClassdbUnregisterExtensionClass;
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceGetGodotVersion2;
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceGetProcAddress;
 import io.github.kingg22.godot.internal.ffm.GDExtensionInterfaceObjectSetInstance;
@@ -29,6 +30,7 @@ public final class GodotFFI {
     private final MemorySegment fnClassdbRegisterExtensionClass5;
     private final MemorySegment fnClassdbRegisterExtensionClassMethod;
     private final MemorySegment fnClassdbConstructObject2;
+    private final MemorySegment fnClassdbUnregisterExtensionClass;
     private final MemorySegment fnObjectSetInstance;
     private final MemorySegment fnVariantNewNil;
     private final MemorySegment fnScriptInstanceCreate3;
@@ -44,6 +46,7 @@ public final class GodotFFI {
         this.fnClassdbRegisterExtensionClass5 = lookup("classdb_register_extension_class5");
         this.fnClassdbRegisterExtensionClassMethod = lookup("classdb_register_extension_class_method");
         this.fnClassdbConstructObject2 = lookup("classdb_construct_object2");
+        this.fnClassdbUnregisterExtensionClass = lookup("classdb_unregister_extension_class");
         this.fnObjectSetInstance = lookup("object_set_instance");
         this.fnVariantNewNil = lookup("variant_new_nil");
         this.fnScriptInstanceCreate3 = lookup("script_instance_create3");
@@ -83,6 +86,11 @@ public final class GodotFFI {
 
     MemorySegment classdbConstructObject2(final MemorySegment className) {
         return GDExtensionInterfaceClassdbConstructObject2.invoke(fnClassdbConstructObject2, className);
+    }
+
+    void classdbUnregisterExtensionClass(final MemorySegment className) {
+        GDExtensionInterfaceClassdbUnregisterExtensionClass.invoke(
+                fnClassdbUnregisterExtensionClass, library, className);
     }
 
     void objectSetInstance(

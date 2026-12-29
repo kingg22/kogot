@@ -1,8 +1,10 @@
 package io.github.kingg22.godot.internal.bridge
 
 import io.github.kingg22.godot.internal.ffm.GDExtensionCallErrorType
+import io.github.kingg22.godot.internal.ffm.GDExtensionClassCallVirtual
 import io.github.kingg22.godot.internal.ffm.GDExtensionClassCreateInstance2
 import io.github.kingg22.godot.internal.ffm.GDExtensionClassFreeInstance
+import io.github.kingg22.godot.internal.ffm.GDExtensionClassGetVirtual2
 import io.github.kingg22.godot.internal.ffm.GDExtensionClassMethodCall
 import io.github.kingg22.godot.internal.ffm.GDExtensionClassToString
 import io.github.kingg22.godot.internal.wrapper.GDExtensionCallError
@@ -25,12 +27,21 @@ class ClassDBBridge internal constructor(
     private val methodIdGenerator = AtomicLong(1)
     private val classes: MutableMap<Long, ClassEntry<Any>> = ConcurrentHashMap()
     private val methods: MutableMap<Long, MethodHandler> = ConcurrentHashMap()
-    private val instances: MutableMap<Long, InstanceHandle<Any>> = ConcurrentHashMap()
+
+    // The "instance pointer" Godot hands back is just this id: nothing native to allocate or free per object.
+    private val instances: MutableMap<Long, Any> = ConcurrentHashMap()
+    private val instanceIdGenerator = AtomicLong(1)
+    private val registeredNames = ArrayDeque<MemorySegment>()
 
     private val methodCallStub: MemorySegment
     private val createInstanceStub: MemorySegment
     private val freeInstanceStub: MemorySegment
     private val instanceToString: MemorySegment
+    private val getVirtualStub: MemorySegment
+    private val readyStub: MemorySegment
+    private val processStub: MemorySegment
+    private val readyName = nameValue(stringNames.get("_ready"))
+    private val processName = nameValue(stringNames.get("_process"))
 
     private val onMethodCall = GDExtensionClassMethodCall.Function {
             methodUserdata: MemorySegment,
@@ -44,55 +55,108 @@ class ClassDBBridge internal constructor(
             .get(ValueLayout.JAVA_LONG, 0)
         val handler = methods[methodId]
 
-        val handle = instances[instancePtr.address()]
-        if (handler == null || handle == null) {
+        val instance = instances[instancePtr.address()]
+        if (handler == null || instance == null) {
             GDExtensionCallError(error, GDExtensionCallErrorType.GDEXTENSION_CALL_OK, 0, 0)
             ffi.variantNewNil(returnValue)
             return@Function
         }
 
-        handler.invoke(handle.instance, args, argCount, returnValue, error, ffi)
+        handler.invoke(instance, args, argCount, returnValue, error, ffi)
     }
 
+    // An exception that escapes an upcall kills the whole process, so every callback catches Throwable.
     private val onCreateInstance = GDExtensionClassCreateInstance2.Function {
             classUserdata: MemorySegment,
             _: Byte,
         ->
-        val classId =
-            classUserdata.reinterpret(ValueLayout.JAVA_LONG.byteSize()).get(ValueLayout.JAVA_LONG, 0)
-        val entry = classes[classId] ?: return@Function MemorySegment.NULL
+        // TODO send NOTIFICATION_POSTINITIALIZE when asked to: it needs calling engine methods.
+        try {
+            val classId =
+                classUserdata.reinterpret(ValueLayout.JAVA_LONG.byteSize()).get(ValueLayout.JAVA_LONG, 0)
+            val entry = classes[classId] ?: return@Function MemorySegment.NULL
+            val instance = requireNotNull(entry.definition.factory.get()) { "Instance factory returned null" }
 
-        val objectPtr = ffi.classdbConstructObject2(entry.parentName)
-        if (objectPtr == MemorySegment.NULL) {
-            return@Function MemorySegment.NULL
+            val objectPtr = ffi.classdbConstructObject2(entry.parentName)
+            if (objectPtr == MemorySegment.NULL) return@Function MemorySegment.NULL
+
+            val instanceId = instanceIdGenerator.getAndIncrement()
+            instances[instanceId] = instance
+            ffi.objectSetInstance(objectPtr, entry.className, MemorySegment.ofAddress(instanceId))
+            objectPtr
+        } catch (t: Throwable) {
+            t.printStackTrace()
+            MemorySegment.NULL
         }
-
-        val handle = InstanceHandle.create(entry.definition.factory)
-        instances[handle.address] = handle
-        ffi.objectSetInstance(objectPtr, entry.className, handle.dataPointer)
-        return@Function objectPtr
     }
 
     private val onFreeInstance = GDExtensionClassFreeInstance.Function {
             _: MemorySegment,
             instancePtr: MemorySegment,
         ->
-        val address = instancePtr.address()
-        instances.remove(address)?.close()
+        try {
+            (instances.remove(instancePtr.address()) as? NodeVirtuals)?.freed()
+        } catch (t: Throwable) {
+            t.printStackTrace()
+        }
     }
+
+    private val onGetVirtual = GDExtensionClassGetVirtual2.Function {
+            _: MemorySegment,
+            name: MemorySegment,
+            _: Int,
+        ->
+        when (nameValue(name)) {
+            readyName -> readyStub
+            processName -> processStub
+            else -> MemorySegment.NULL
+        }
+    }
+
+    private val onReady = GDExtensionClassCallVirtual.Function {
+            instancePtr: MemorySegment,
+            _: MemorySegment,
+            _: MemorySegment,
+        ->
+        try {
+            (instances[instancePtr.address()] as? NodeVirtuals)?.ready()
+        } catch (t: Throwable) {
+            t.printStackTrace()
+        }
+    }
+
+    private val onProcess = GDExtensionClassCallVirtual.Function {
+            instancePtr: MemorySegment,
+            args: MemorySegment,
+            _: MemorySegment,
+        ->
+        try {
+            // args is `const void* const*`; the only argument of _process is a `double`.
+            val delta = args.reinterpret(ValueLayout.ADDRESS.byteSize())
+                .get(ValueLayout.ADDRESS, 0)
+                .reinterpret(ValueLayout.JAVA_DOUBLE.byteSize())
+                .get(ValueLayout.JAVA_DOUBLE, 0)
+            (instances[instancePtr.address()] as? NodeVirtuals)?.process(delta)
+        } catch (t: Throwable) {
+            t.printStackTrace()
+        }
+    }
+
+    private fun nameValue(stringName: MemorySegment): Long =
+        stringName.reinterpret(ValueLayout.JAVA_LONG.byteSize()).get(ValueLayout.JAVA_LONG, 0)
 
     private val onToString = GDExtensionClassToString.Function {
             instance: MemorySegment?,
             _: MemorySegment?,
             out: MemorySegment?,
         ->
-        val handle = instances[instance!!.address()]
-        if (handle == null) {
+        val target = instances[instance!!.address()]
+        if (target == null) {
             System.err.println("Not found instance with address: '${instance.address()}' for toString")
             return@Function
         }
         try {
-            val message = handle.instance.toString()
+            val message = target.toString()
             ffi.stringNameNewWithUtf8Chars(out!!, arena.allocateFrom(message))
         } catch (e: Exception) {
             System.err.println("Catch exception during toString: " + e.message)
@@ -104,10 +168,14 @@ class ClassDBBridge internal constructor(
         this.createInstanceStub = GDExtensionClassCreateInstance2.allocate(this.onCreateInstance, arena)
         this.freeInstanceStub = GDExtensionClassFreeInstance.allocate(this.onFreeInstance, arena)
         this.instanceToString = GDExtensionClassToString.allocate(this.onToString, arena)
+        this.getVirtualStub = GDExtensionClassGetVirtual2.allocate(this.onGetVirtual, arena)
+        this.readyStub = GDExtensionClassCallVirtual.allocate(this.onReady, arena)
+        this.processStub = GDExtensionClassCallVirtual.allocate(this.onProcess, arena)
     }
 
+    /** Unregisters the classes, newest first: the engine must forget the upcall stubs before their arena closes. */
     override fun close() {
-        instances.values.forEach { obj -> obj.close() }
+        while (registeredNames.isNotEmpty()) ffi.classdbUnregisterExtensionClass(registeredNames.removeLast())
         instances.clear()
         classes.clear()
         methods.clear()
@@ -130,10 +198,12 @@ class ClassDBBridge internal constructor(
             createInstanceFunc = createInstanceStub,
             freeInstanceFunc = freeInstanceStub,
             classUserdata = classUserdata,
+            getVirtualFunc = getVirtualStub,
         )
 
         classes[classId] = ClassEntry(definition, className, parentName, classUserdata)
         ffi.classdbRegisterExtensionClass5(className, parentName, creationInfo)
+        registeredNames.addLast(className)
     }
 
     fun registerMethod(className: String, methodName: String, handler: MethodHandler) {
@@ -179,23 +249,4 @@ class ClassDBBridge internal constructor(
         val parentName: MemorySegment,
         val classUserdata: MemorySegment,
     )
-
-    @ConsistentCopyVisibility
-    private data class InstanceHandle<out T> private constructor(
-        val instance: T?,
-        val arena: Arena,
-        val dataPointer: MemorySegment,
-    ) : AutoCloseable by arena {
-        val address = dataPointer.address()
-        companion object {
-            fun <T> create(factory: Supplier<out T>): InstanceHandle<T> {
-                val instance: T? = factory.get()
-                requireNotNull(instance) { "Instance factory returned null" }
-                val arena: Arena = Arena.ofShared()
-                val dataPointer: MemorySegment = arena.allocate(ValueLayout.JAVA_LONG)
-                dataPointer.set(ValueLayout.JAVA_LONG, 0, dataPointer.address())
-                return InstanceHandle(instance, arena, dataPointer)
-            }
-        }
-    }
 }

@@ -13,8 +13,8 @@ dependencies {
 val spikeJdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 val spikeJdkHome = spikeJdk.map { it.metadata.installationPath.asFile.absolutePath }
 
-val isMac = System.getProperty("os.name").startsWith("Mac")
-val libraryName = if (isMac) "libgdjava.dylib" else "libgdjava.so"
+val isMac = providers.systemProperty("os.name").map { it.startsWith("Mac") }
+val libraryName = isMac.map { if (it) "libgdjava.dylib" else "libgdjava.so" }
 val spikeDir = layout.buildDirectory.dir("spike-project")
 
 val spikeProject = tasks.register<Sync>("spikeProject") {
@@ -33,19 +33,31 @@ val spikeProject = tasks.register<Sync>("spikeProject") {
 val compileLauncher = tasks.register<Exec>("compileLauncher") {
     dependsOn(spikeProject)
     val sources = fileTree(projectDir) { include("*.c") }
-    val output = spikeDir.map { it.file("addons/java_gdext/bin/$libraryName").asFile }
+    val output = spikeDir.flatMap { dir ->
+        dir.file(libraryName.map { libraryName -> "addons/java_gdext/bin/$libraryName" }).map { it.asFile }
+    }
     inputs.files(sources, fileTree(projectDir) { include("*.h") })
     outputs.file(output)
     val jdkHome = spikeJdkHome
+    val isMac = isMac
     // Local copies: the action below must not capture the build script (configuration cache).
-    val platform = if (isMac) "darwin" else "linux"
-    val extraLibraries = if (isMac) emptyList() else listOf("-ldl", "-lpthread")
     doFirst {
         val include = "${jdkHome.get()}/include"
+        val isMac = isMac.get()
+        val platform = if (isMac) "darwin" else "linux"
+        val extraLibraries = if (isMac) emptyArray() else arrayOf("-ldl", "-lpthread")
         commandLine(
-            listOf("cc", "-shared", "-fPIC", "-O2", "-Wall", "-I$include", "-I$include/$platform", "-o") +
-                output.get().absolutePath + sources.files.map { it.absolutePath } +
-                extraLibraries,
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-I$include",
+            "-I$include/$platform",
+            "-o",
+            output.get().absolutePath,
+            *sources.files.map { it.absolutePath }.toTypedArray(),
+            *extraLibraries,
         )
     }
 }
@@ -57,6 +69,6 @@ tasks.register<Exec>("runSpike") {
     val godot = providers.environmentVariable("GODOT_BIN")
     doFirst {
         environment("JAVA_HOME", jdkHome.get())
-        commandLine(godot.get(), "--headless", "--path", dir.get().asFile.absolutePath, "--quit-after", "2")
+        commandLine(godot.get(), "--headless", "--path", dir.get().asFile.absolutePath, "--quit-after", "10")
     }
 }
