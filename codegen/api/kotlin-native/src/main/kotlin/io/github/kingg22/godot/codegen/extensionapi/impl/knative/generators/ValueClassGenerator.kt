@@ -118,6 +118,15 @@ class ValueClassGenerator(
         classBuilder.addFunctions(instance.map { method(it, name) })
         classBuilder.addFunction(body.buildValueWriter(builtinClass, valueClass = true))
         classBuilder.addFunction(body.buildValueAllocator(builtinClass))
+        classBuilder.addFunction(
+            FunSpec
+                .builder("toPtrcallSlot")
+                .addModifiers(KModifier.INTERNAL)
+                .addKdoc("This value as the 8 bytes the engine reads, `x` in the low half.")
+                .returns(LONG)
+                .addStatement("return bits.rotateLeft(32)")
+                .build(),
+        )
 
         val companion = TypeSpec.companionObjectBuilder()
         buildLayoutConstants(builtinClass.layout!!).forEach { companion.addProperty(it) }
@@ -145,6 +154,16 @@ class ValueClassGenerator(
         companion.addFunctions(static.map { method(it, name) })
         companion.addFunctions(Vector2KotlinMath.helpers.map(::helper))
         companion.addFunction(body.buildValueReader(builtinClass, valueClass = true))
+        companion.addFunction(
+            FunSpec
+                .builder("fromPtrcallSlot")
+                .addModifiers(KModifier.INTERNAL)
+                .addKdoc("The value the engine wrote into an 8-byte return slot.")
+                .addParameter("slot", LONG)
+                .returns(type)
+                .addStatement("return %T(slot.rotateLeft(32))", type)
+                .build(),
+        )
         classBuilder.addType(companion.build())
 
         classBuilder.addTypes(builtinClass.enums.map { enumGenerator.generateSpec(it) })

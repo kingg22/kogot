@@ -342,6 +342,7 @@ fun buildReturnRead(
     kotlinType: TypeName,
     setterMode: Boolean = false,
     adoptRefCounted: Boolean = false,
+    rawValue: CodeBlock = CodeBlock.of("retPtr.%M", cinteropValue),
 ): CodeBlock {
     val cVarType = primitiveKotlinToCVar(kotlinType)
     val preAppendReturn = if (setterMode) "" else "return "
@@ -355,8 +356,8 @@ fun buildReturnRead(
         )
 
         cVarType != null -> CodeBlock.ofStatement(
-            "${preAppendReturn}retPtr.%M%L",
-            cinteropValue,
+            "$preAppendReturn%L%L",
+            rawValue,
             ptrcallDecodeSuffix(kotlinType),
         )
 
@@ -364,7 +365,7 @@ fun buildReturnRead(
             (kotlinType is ParameterizedTypeName && kotlinType.rawType == C_POINTER) -> {
             CodeBlock
                 .builder()
-                .addStatement("$preAppendReturn%M(retPtr.%M) {", K_REQUIRE_NOT_NULL, cinteropValue)
+                .addStatement("$preAppendReturn%M(%L) {", K_REQUIRE_NOT_NULL, rawValue)
                 .indent()
                 .addStatement(
                     "%S",
@@ -375,11 +376,11 @@ fun buildReturnRead(
         }
 
         returnType.startsWith("enum::") -> {
-            CodeBlock.ofStatement("$preAppendReturn%T.fromValue(retPtr.%M)", kotlinType, cinteropValue)
+            CodeBlock.ofStatement("$preAppendReturn%T.fromValue(%L)", kotlinType, rawValue)
         }
 
         returnType.startsWith("bitfield::") ->
-            CodeBlock.ofStatement("$preAppendReturn%T(retPtr.%M)", kotlinType, cinteropValue)
+            CodeBlock.ofStatement("$preAppendReturn%T(%L)", kotlinType, rawValue)
 
         // retPtr is already the constructed builtin instance (see buildReturnAlloc) — ptrcall wrote
         // straight into its own native storage, so there's no pointer to dereference or null-check.
@@ -407,7 +408,7 @@ fun buildReturnRead(
                 .builder()
                 .addStatement("$preAppendReturn%M(", resolve)
                 .indent()
-                .addStatement("%M(retPtr.%M) {", K_REQUIRE_NOT_NULL, cinteropValue)
+                .addStatement("%M(%L) {", K_REQUIRE_NOT_NULL, rawValue)
                 .withIndent { addStatement("%S", "$returnType pointer value was null") }
                 .withIndent { endControlFlow() }
                 .apply {

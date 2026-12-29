@@ -104,3 +104,25 @@ invalid.
 `DrawTexture` again after the builtin default arguments were shared (window, 5 alternated runs, **median**; some runs
 jumped about 1.5x in all three variants, so the mean is not representative): 32 669 before, 68 516 after, GDScript
 55 363.
+
+## Engine method calls (ptrcall)
+
+2026-12-29, Apple M5, official Godot 4.7.2 headless, release libraries, median of 9 rounds of 1 000 000 calls, ns per
+call. The probes are not part of the repository.
+
+| Method | kogot, `memScoped` | kogot, `kogot_ptrcall_*` | GDScript | godot-rust | graphics.gd (Go) | Java FFM, arena per call / reused | C |
+|---|---|---|---|---|---|---|---|
+| `Node.get_child_count` (default argument) | 95 | 14 | 19 | 16 | 28 | 88 / 10 | 3.1 |
+| `Node.get_process_priority` | 39 | 13 | 12 | 15 | 8.2 | 37 / 8.4 | 1.9 |
+| `Node.set_process_priority` | 73 | 19 | 10 | 16 | 8.4 | 55 / 8.8 | 3.0 |
+| `Node2D.set_position` | 87 | 30 | | | | | |
+| `Node2D.get_position` | 48 | 17 | | | | | |
+
+- GDScript includes about 2.5 ns of its own loop.
+- godot-rust: release, default safeguards (`balanced`), `api-4-7`.
+- Go: `go build -buildmode=c-shared` with and without the runtime overlay `gd` applies; both gave the same figures.
+- Java FFM: JDK 25 started inside Godot by a small C extension; it is not the paused `jvm-ffm` module.
+- C: a plain ptrcall with stack slots, the floor.
+
+What is left in kogot, measured by adding one read at a time to the bare C call (2.5 ns): the `lazy` with the address
+of `ptrcall` adds about 4 ns, the `lazy` of the method bind about 3 ns and `rawPtr` about 0.5 ns.

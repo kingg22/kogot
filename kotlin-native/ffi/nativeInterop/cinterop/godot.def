@@ -1,4 +1,4 @@
-headers = gdextension_interface.h
-headerFilter = gdextension_interface.h
+headers = gdextension_interface.h kogot_ptrcall.h
+headerFilter = gdextension_interface.h kogot_ptrcall.h
 
 strictEnums = GDExtensionVariantType GDExtensionVariantOperator GDExtensionCallErrorType GDExtensionClassMethodFlags GDExtensionClassMethodArgumentMetadata GDExtensionInitializationLevel

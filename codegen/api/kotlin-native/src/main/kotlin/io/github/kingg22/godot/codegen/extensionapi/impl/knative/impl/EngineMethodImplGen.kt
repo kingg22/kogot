@@ -3,11 +3,15 @@ package io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
+import com.squareup.kotlinpoet.DOUBLE
+import com.squareup.kotlinpoet.FLOAT
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.LONG
+import com.squareup.kotlinpoet.ParameterizedTypeName
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.U_LONG
 import com.squareup.kotlinpoet.buildCodeBlock
-import com.squareup.kotlinpoet.joinToCode
 import com.squareup.kotlinpoet.withIndent
 import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.TypeResolver
@@ -17,7 +21,13 @@ import io.github.kingg22.godot.codegen.impl.safeIdentifier
 import io.github.kingg22.godot.codegen.models.extensionapi.EngineClass
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodArg
 import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedEngineClass
+import io.github.kingg22.godot.codegen.types.COPAQUE_POINTER
+import io.github.kingg22.godot.codegen.types.C_POINTER
 import io.github.kingg22.godot.codegen.types.K_TODO
+import io.github.kingg22.godot.codegen.types.cinteropCPointed
+import io.github.kingg22.godot.codegen.types.cinteropPointerToLong
+import io.github.kingg22.godot.codegen.types.cinteropPtr
+import io.github.kingg22.godot.codegen.types.cinteropToCPointer
 import io.github.kingg22.godot.codegen.types.cinteropValue
 import io.github.kingg22.godot.codegen.types.memScoped
 import io.github.kingg22.godot.codegen.utils.logger
@@ -30,7 +40,7 @@ import io.github.kingg22.godot.codegen.utils.warning
  *
  * Engine methods use `GDExtensionMethodBindPtr` retrieved via
  * `ClassDBBinding.getMethodBindRaw(className, methodName, hash)`.
- * Invocation: `ObjectBinding.methodBindPtrcallRaw(bind, p_object, p_args, r_ret)`.
+ * Invocation: `kogot_ptrcall_r<n>` / `kogot_ptrcall_v<n>` of the `ffi` module, see `kogot_ptrcall.h`.
  *
  * ## Type resolution
  *
@@ -51,8 +61,7 @@ import io.github.kingg22.godot.codegen.utils.warning
  *
  * ## Enum return values
  *
- * When the resolved return type is an enum, `retPtr` is a `LongVar` and the read emits
- * `godotEnumFrom<TheEnum>(retPtr.value)`.
+ * When the resolved return type is an enum, `the read emits `TheEnum.fromValue(retSlot)`.
  *
  * ## Abstract / non-instantiable return types
  *
@@ -60,8 +69,8 @@ import io.github.kingg22.godot.codegen.utils.warning
  *
  * ## Nullable vs non-null engine class return
  *
- * `COpaquePointerVar.value` is nullable. For non-null declared returns we emit
- * `requireNotNull(retPtr.value) { "…" }.let { T(it) }`.
+ * The slot may hold a null pointer: for non-null declared returns we emit
+ * `requireNotNull(retSlot.toCPointer<CPointed>()) { "…" }`.
  */
 class EngineMethodImplGen(private val typeResolver: TypeResolver) {
     private val logger = logger()
@@ -165,6 +174,10 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
 
     // ── ptrcall body ───────────────────────────────────────────────
 
+    /**
+     * A ptrcall goes through a `kogot_ptrcall_*` C function, which keeps the argument and return slots on the C stack:
+     * the generated method allocates nothing, unless the return type needs memory of its own.
+     */
     context(ctx: Context)
     private fun buildPtrcallBody(
         method: EngineClass.ClassMethod,
@@ -172,115 +185,220 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
         setterMode: Boolean = false,
         arguments: List<MethodArg> = method.arguments,
     ): CodeBlock {
-        val objectBinding = implPackageRegistry.classNameForOrDefault("ObjectBinding")
-        val propName = methodBindName(className, method)
-        val allocConstTypePtrArray = implPackageRegistry.memberNameForOrDefault("allocConstTypePtrArray")
-
         val rv = method.returnValue
-        val returnType = rv?.type
-        val hasReturn = returnType != null && returnType != "void"
-        val resolvedReturn = if (hasReturn) typeResolver.resolve(rv) else null
+        val returnType = rv?.type?.takeIf { it != "void" }
+        val resolvedReturn = returnType?.let { typeResolver.resolve(rv) }
+
+        val kind = when {
+            returnType == null || resolvedReturn == null -> ReturnKind.VOID
+
+            returnType in VALUE_BUILTINS -> ReturnKind.SLOT
+
+            isBuiltinInstance(returnType, resolvedReturn) -> ReturnKind.INSTANCE
+
+            ctx.isNativeStructure(returnType) && resolvedReturn != COPAQUE_POINTER &&
+                (resolvedReturn as? ParameterizedTypeName)?.rawType != C_POINTER -> ReturnKind.STRUCT
+
+            else -> ReturnKind.SLOT
+        }
+        val slots = arguments.map { argumentSlot(it) }
+        val pObject = if (method.isStatic) "null" else "rawPtr"
+        val call = buildCodeBlock {
+            add("%M(\n", implPackageRegistry.ptrcallFunction(kind == ReturnKind.SLOT, arguments.size))
+            withIndent {
+                add("%M,\n", implPackageRegistry.memberNameForOrDefault("objectMethodBindPtrcall"))
+                add("%N,\n", methodBindName(className, method))
+                add("%L,\n", pObject)
+                when (kind) {
+                    ReturnKind.VOID -> add("null,\n")
+                    ReturnKind.INSTANCE -> add("retPtr.rawPtr,\n")
+                    ReturnKind.STRUCT -> add("retPtr.%M,\n", cinteropPtr)
+                    ReturnKind.SLOT -> Unit
+                }
+                if (slots.isNotEmpty()) {
+                    // Bit i: argument i is already the address of its value.
+                    val mask = slots.foldIndexed(0) { i, acc, slot -> if (slot.isAddress) acc or (1 shl i) else acc }
+                    add("%Lu,\n", mask)
+                    slots.forEach { add("%L,\n", it.value) }
+                }
+            }
+            add(")")
+        }
 
         return buildCodeBlock {
-            if (hasReturn && !setterMode) add("return ")
-
-            // TODO check if this is still needed when doesn't have to alloc anything
-            beginControlFlow("%M", memScoped)
-
-            // 1. Return buffer
-            if (hasReturn && resolvedReturn != null) {
-                add(buildReturnAlloc(returnType, implPackageRegistry, resolvedReturn))
+            if (returnType == null || resolvedReturn == null) {
+                add("%L\n", call)
+                return@buildCodeBlock
             }
-
-            // 2. Arg allocs — last arg uses name "value" in setter mode
-            arguments.forEach { arg ->
-                add(buildArgAlloc(arg, implPackageRegistry, typeResolver))
-            }
-
-            // 3. p_object
-            val pObject = if (method.isStatic) "null" else "rawPtr"
-
-            // 4. Invocation
-            val argPtrs = arguments.map { arg ->
-                argPointerExpression(arg, implPackageRegistry, typeResolver)
-            } + buildList {
-                if (method.isVararg) {
-                    this.add(CodeBlock.ofStatement("*args.map·{·it.rawPtr·}.toTypedArray(),"))
+            val returns = !setterMode
+            when (kind) {
+                ReturnKind.INSTANCE -> {
+                    add(buildReturnAlloc(returnType, implPackageRegistry, resolvedReturn))
+                    add("%L\n", call)
                 }
+
+                ReturnKind.STRUCT -> {
+                    if (returns) add("return ")
+                    beginControlFlow("%M", memScoped)
+                    add(buildReturnAlloc(returnType, implPackageRegistry, resolvedReturn))
+                    add("%L\n", call)
+                }
+
+                else -> add("val retSlot = %L\n", call)
             }
 
-            addStatement("%T.methodBindPtrcallRaw(", objectBinding)
-            withIndent {
-                addStatement("%N,", propName)
-                addStatement("%L,", pObject)
-                if (argPtrs.isEmpty()) {
-                    addStatement("null,")
-                } else {
-                    addStatement("%M(", allocConstTypePtrArray)
-                    withIndent { add(argPtrs.joinToCode("")) }
-                    addStatement("),")
-                }
-                if (hasReturn && resolvedReturn != null) {
-                    addStatement("%L,", returnArgExpression(returnType, resolvedReturn).asCodeBlock)
-                } else {
-                    addStatement("null,")
-                }
-            }
-            addStatement(")")
-
-            // 5. Return read
-            if (hasReturn && resolvedReturn != null) {
-                if (setterMode) {
-                    val contextInfo = "$className.${method.name}"
-
-                    when (resolvedReturn) {
-                        // Caso especial: GodotError
-                        ctx.classNameForOrDefault("Error") -> {
-                            addStatement("%M(", implPackageRegistry.memberNameForOrDefault("checkGodotError"))
-                            withIndent {
-                                addStatement("%S,", contextInfo)
-                                // Aquí insertamos la lectura del retorno como segundo argumento
-                                add("retPtr.%M", cinteropValue)
-                            }
-                            addStatement(")")
-                        }
-
-                        // Caso especial: Boolean check
-                        BOOLEAN -> {
-                            addStatement("check(")
-                            withIndent {
-                                add(
-                                    buildReturnRead(
-                                        returnType,
-                                        implPackageRegistry,
-                                        resolvedReturn,
-                                        true,
-                                        adoptRefCounted = true,
-                                    ),
-                                )
-                            }
-                            addStatement(")·{♢%S♢}", "$contextInfo doesn't return true")
-                        }
-
-                        // Fallback para otros tipos en setterMode (si aplica)
-                        else -> add(
-                            buildReturnRead(
-                                returnType,
-                                implPackageRegistry,
-                                resolvedReturn,
-                                true,
-                                adoptRefCounted = true,
-                            ),
-                        )
-                    }
-                } else {
-                    // No es setterMode: Solo emitimos la lectura normal del retorno
-                    add(buildReturnRead(returnType, implPackageRegistry, resolvedReturn, adoptRefCounted = true))
-                }
-            }
-
-            endControlFlow()
+            add(buildResult(method, className, returnType, resolvedReturn, kind, setterMode))
+            if (kind == ReturnKind.STRUCT) endControlFlow()
         }
+    }
+
+    /** What follows the call: the value of a getter or method, or the check of a setter's result. */
+    context(ctx: Context)
+    private fun buildResult(
+        method: EngineClass.ClassMethod,
+        className: String,
+        returnType: String,
+        resolvedReturn: TypeName,
+        kind: ReturnKind,
+        setterMode: Boolean,
+    ): CodeBlock {
+        val rawValue = if (kind == ReturnKind.SLOT) slotValue(returnType, resolvedReturn) else null
+        fun read(asStatement: Boolean): CodeBlock = when {
+            rawValue != null && returnType in VALUE_BUILTINS ->
+                CodeBlock.ofStatement(
+                    "${if (asStatement) "" else "return "}%T.fromPtrcallSlot(retSlot)",
+                    resolvedReturn,
+                )
+
+            // The engine writes a bool as one byte of the slot.
+            rawValue != null && resolvedReturn == BOOLEAN ->
+                CodeBlock.ofStatement("${if (asStatement) "" else "return "}retSlot.toByte() != 0.toByte()")
+
+            else -> buildReturnRead(
+                returnType,
+                implPackageRegistry,
+                resolvedReturn,
+                asStatement,
+                adoptRefCounted = true,
+                rawValue = rawValue ?: CodeBlock.of("retPtr.%M", cinteropValue),
+            )
+        }
+
+        if (!setterMode) return read(false)
+
+        val contextInfo = "$className.${method.name}"
+        return buildCodeBlock {
+            when (resolvedReturn) {
+                ctx.classNameForOrDefault("Error") -> {
+                    addStatement("%M(", implPackageRegistry.memberNameForOrDefault("checkGodotError"))
+                    withIndent {
+                        addStatement("%S,", contextInfo)
+                        add("%L", rawValue ?: CodeBlock.of("retPtr.%M", cinteropValue))
+                    }
+                    addStatement(")")
+                }
+
+                BOOLEAN -> {
+                    addStatement("check(")
+                    withIndent { add(read(true)) }
+                    addStatement(")·{♢%S♢}", "$contextInfo doesn't return true")
+                }
+
+                else -> add(read(true))
+            }
+        }
+    }
+
+    /** How `retSlot`, the 8 bytes the engine wrote, reads as the value [buildReturnRead] converts. */
+    private fun slotValue(returnType: String, resolvedReturn: TypeName): CodeBlock = when {
+        resolvedReturn == FLOAT || resolvedReturn == DOUBLE -> CodeBlock.of("%T.fromBits(retSlot)", DOUBLE)
+
+        resolvedReturn == U_LONG -> CodeBlock.of("retSlot.toULong()")
+
+        returnType.startsWith("enum::") || returnType.startsWith("bitfield::") ||
+            primitiveKotlinToCVar(resolvedReturn) != null -> CodeBlock.of("retSlot")
+
+        // Everything left is a pointer: an object, or a raw pointer type.
+        resolvedReturn is ParameterizedTypeName && resolvedReturn.rawType == C_POINTER ->
+            CodeBlock.of("retSlot.%M<%T>()", cinteropToCPointer, resolvedReturn.typeArguments.single())
+
+        else -> CodeBlock.of("retSlot.%M<%T>()", cinteropToCPointer, cinteropCPointed)
+    }
+
+    /** A builtin or container return: the engine assigns into an instance built before the call. */
+    context(ctx: Context)
+    private fun isBuiltinInstance(returnType: String, resolvedReturn: TypeName): Boolean =
+        primitiveKotlinToCVar(resolvedReturn) == null &&
+            (
+                ctx.isBuiltin(returnType) ||
+                    returnType.startsWith("array") ||
+                    returnType.startsWith("dictionary") ||
+                    returnType.startsWith("typeddictionary") ||
+                    returnType.startsWith("typedarray")
+                )
+
+    /**
+     * [value] is what travels as the `int64_t` of the argument. With [isAddress] it already is the address of the
+     * argument's value; otherwise the engine reads it from the slot itself.
+     */
+    private class Slot(val value: CodeBlock, val isAddress: Boolean = false)
+
+    context(ctx: Context)
+    private fun argumentSlot(arg: MethodArg): Slot {
+        val name = safeIdentifier(arg.name)
+        val kotlinType = typeResolver.resolve(arg)
+        val safeCall = if (arg.isNullable) "?" else ""
+
+        return when {
+            arg.type in VALUE_BUILTINS -> Slot(CodeBlock.of("%N.toPtrcallSlot()", name))
+
+            kotlinType == BOOLEAN -> Slot(CodeBlock.of("if·(%N)·1L·else·0L", name))
+
+            kotlinType == FLOAT -> Slot(CodeBlock.of("%N.toDouble().toRawBits()", name))
+
+            kotlinType == DOUBLE -> Slot(CodeBlock.of("%N.toRawBits()", name))
+
+            kotlinType == LONG -> Slot(CodeBlock.of("%N", name))
+
+            primitiveKotlinToCVar(kotlinType) != null -> Slot(CodeBlock.of("%N.toLong()", name))
+
+            kotlinType == COPAQUE_POINTER ||
+                kotlinType == ctx.classNameForOrDefault("GDExtensionInitializationFunction") ||
+                (kotlinType is ParameterizedTypeName && kotlinType.rawType == C_POINTER)
+            -> Slot(CodeBlock.of("%N.%M()", name, cinteropPointerToLong), isAddress = true)
+
+            ctx.isNativeStructure(arg.type) ->
+                Slot(CodeBlock.of("%N.%M.%M()", name, cinteropPtr, cinteropPointerToLong), isAddress = true)
+
+            arg.type.startsWith("enum::") || arg.type.startsWith("bitfield::") ->
+                Slot(CodeBlock.of("%N.value", name))
+
+            // The slot holds the object pointer, and the engine reads it from there.
+            ctx.isEngineClass(arg.type) || ctx.isSingleton(arg.type) ->
+                Slot(CodeBlock.of("%N$safeCall.rawPtr.%M()", name, cinteropPointerToLong))
+
+            ctx.isBuiltin(arg.type) ||
+                arg.type.startsWith("array") ||
+                arg.type.startsWith("dictionary") ||
+                arg.type.startsWith("typeddictionary") ||
+                arg.type.startsWith("typedarray")
+            -> Slot(CodeBlock.of("%N$safeCall.rawPtr.%M()", name, cinteropPointerToLong), isAddress = true)
+
+            else -> error("Invalid arg type, unknown strategy to invoke: '${arg.type}' (resolved: $kotlinType)")
+        }
+    }
+
+    private enum class ReturnKind {
+        VOID,
+
+        /** Fits the 8-byte slot the C function returns. */
+        SLOT,
+
+        /** A builtin or container instance the engine assigns into. */
+        INSTANCE,
+
+        /** A native structure, returned by value. */
+        STRUCT,
     }
 
     // ── vararg body ───────────────────────────────────────────────

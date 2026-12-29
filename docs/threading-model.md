@@ -48,6 +48,13 @@ API oficial de Godot, y confinar al principal prohibiría usos válidos. En su l
 | `internedNames` de `KotlinScriptInstance` | copy-on-write con compare-and-set; el perdedor de una carrera cierra su `StringName` |
 | `lazy` de method binds y singletons generados | `PUBLICATION`: la inicialización puede repetirse, se publica un solo valor |
 
+## Llamadas al motor desde varios threads y re-entrada
+
+Los métodos de clases del motor generados con ptrcall pasan por las funciones C `kogot_ptrcall_*`
+(`kotlin-native/ffi/nativeInterop/cinterop/kogot_ptrcall.h`): los argumentos, el array de punteros y el retorno viven
+en la pila de C de cada llamada. No hay búfer compartido ni estado por thread, así que una llamada desde un worker o
+una llamada que vuelve a entrar en Kotlin no puede pisar los valores de otra.
+
 ## Liberación de referencias por thread
 
 - **`Cleaner` de un wrapper `RefCounted`**: corre en el thread finalizador de Kotlin/Native. Nunca llama al motor

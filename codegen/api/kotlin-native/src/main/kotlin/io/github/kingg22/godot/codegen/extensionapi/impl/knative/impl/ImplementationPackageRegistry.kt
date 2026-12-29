@@ -1,8 +1,12 @@
 package io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl
 
+import com.squareup.kotlinpoet.MemberName
 import io.github.kingg22.godot.codegen.models.extensioninterface.GDExtensionInterface
 import io.github.kingg22.godot.codegen.runtime.impl.RuntimePackageRegistry
 import io.github.kingg22.godot.codegen.services.PackageRegistry
+
+/** `KOGOT_PTRCALL_MAX_ARGUMENTS` of `kogot_ptrcall.h`. */
+private const val MAX_PTRCALL_ARGUMENTS = 16
 
 class ImplementationPackageRegistry(packageStr: String, interfaceModel: GDExtensionInterface) : PackageRegistry {
     private val runtimeBindingPackageRegistry: PackageRegistry = RuntimePackageRegistry(packageStr, interfaceModel)
@@ -28,6 +32,7 @@ class ImplementationPackageRegistry(packageStr: String, interfaceModel: GDExtens
 
     private val typeToPackage: Map<String, String> = buildMap {
         put("allocConstTypePtrArray", bindingPackage)
+        put("objectMethodBindPtrcall", bindingPackage)
         put("allocateBuiltinStorage", bindingPackage)
         put("allocGdBool", bindingPackage)
         put("readGdBool", bindingPackage)
@@ -63,6 +68,14 @@ class ImplementationPackageRegistry(packageStr: String, interfaceModel: GDExtens
         put("toGdBool", bindingPackage)
         put("checkGodotError", apiInternalPackage)
         put("CallableFactory", "$apiInternalPackage.callable")
+    }
+
+    /** The `ffi` C function that makes a ptrcall with [arguments] arguments, see `kogot_ptrcall.h`. */
+    fun ptrcallFunction(returnsSlot: Boolean, arguments: Int): MemberName {
+        check(arguments <= MAX_PTRCALL_ARGUMENTS) {
+            "kogot_ptrcall.h declares up to $MAX_PTRCALL_ARGUMENTS arguments, a method needs $arguments"
+        }
+        return MemberName(ffiPackage, "kogot_ptrcall_${if (returnsSlot) "r" else "v"}$arguments")
     }
 
     override fun packageFor(godotName: String): String? = typeToPackage[godotName]
