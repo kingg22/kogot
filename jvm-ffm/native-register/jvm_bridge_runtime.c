@@ -34,6 +34,11 @@
 
 #define GODOT_BRIDGE_JCLASS "io/github/kingg22/godot/internal/initialization/GodotBridge"
 
+// The bridge jars are compiled for Java 24 (java.lang.foreign is final since 22). Asking for this JNI version makes an
+// older JVM refuse to start with JNI_EVERSION, instead of failing later with UnsupportedClassVersionError.
+// Spelled out so the launcher also builds against older jni.h headers.
+#define KOGOT_JNI_MIN_VERSION 0x00180000 // JNI_VERSION_24
+
 typedef jint(JNICALL *JNI_CreateJavaVM_func)(JavaVM **, void **, void *);
 
 static JavaVM *g_jvm = NULL;
@@ -66,6 +71,8 @@ void gj_runtime_configure(
 void gj_runtime_log_info(const char *msg)
 {
     printf("[GDExtension-JVM] %s\n", msg);
+    // Java writes to the same stream without C's buffer: flush to keep the log in order.
+    fflush(stdout);
 }
 
 void gj_runtime_log_error(const char *msg)
@@ -230,7 +237,7 @@ static char *build_classpath_from_dir(const char *dir_path)
     return result;
 }
 
-static LibHandle load_jvm_library(const char **out_path)
+static LibHandle load_jvm_library(void)
 {
     const char *jvm_paths[] = {
 #ifdef _WIN32
@@ -253,10 +260,6 @@ static LibHandle load_jvm_library(const char **out_path)
         if (handle != NULL)
         {
             gj_runtime_log_info("JVM library loaded from embedded JRE");
-            if (out_path != NULL)
-            {
-                *out_path = jvm_paths[i];
-            }
             return handle;
         }
     }
@@ -277,10 +280,6 @@ static LibHandle load_jvm_library(const char **out_path)
         if (handle != NULL)
         {
             gj_runtime_log_info("JVM library loaded from JAVA_HOME");
-            if (out_path != NULL)
-            {
-                *out_path = path;
-            }
             return handle;
         }
     }
@@ -424,8 +423,7 @@ int gj_runtime_ensure_jvm_started(void)
 
     gj_runtime_log_info("Initializing JVM for Java bridge...");
 
-    const char *jvm_path = NULL;
-    const LibHandle jvm_handle = load_jvm_library(&jvm_path);
+    const LibHandle jvm_handle = load_jvm_library();
     if (jvm_handle == NULL)
     {
         return 0;
@@ -455,27 +453,27 @@ int gj_runtime_ensure_jvm_started(void)
     options[option_count++].optionString = jvm_classpath;
     free(jars);
 
+    // FFM restricted methods (JEP 454) and the JNI entry points (JEP 472). The jars are on the class path, so they
+    // all live in the unnamed module. No --add-opens/--add-exports: the bridge does not reflect into JDK internals.
     options[option_count++].optionString = "--enable-native-access=ALL-UNNAMED";
+    // Fail loudly if some code ends up outside the modules enabled above.
+    options[option_count++].optionString = "--illegal-native-access=deny";
+    // Leave SIGINT/SIGTERM/SIGHUP/SIGQUIT to Godot.
+    options[option_count++].optionString = "-Xrs";
+    // Godot owns the window and, on macOS, the main thread: AWT must not try to take them.
+    options[option_count++].optionString = "-Djava.awt.headless=true";
     options[option_count++].optionString = "-Xms128m";
     options[option_count++].optionString = "-Xmx1024m";
 
 #ifdef DEBUG_ENABLED
     options[option_count++].optionString = "-ea";
     options[option_count++].optionString = "-Xcheck:jni";
-    options[option_count++].optionString = "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:0";
+    options[option_count++].optionString = "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:0";
 #endif
 
     options[option_count++].optionString = "-XX:+UseG1GC";
 
-    char library_path[512];
-#ifdef _WIN32
-    snprintf(library_path, sizeof(library_path), "-Djava.library.path=lib;.");
-#else
-    snprintf(library_path, sizeof(library_path), "-Djava.library.path=lib:.");
-#endif
-    options[option_count++].optionString = library_path;
-
-    vm_args.version = JNI_VERSION_1_8;
+    vm_args.version = KOGOT_JNI_MIN_VERSION;
     vm_args.nOptions = option_count;
     vm_args.options = options;
     vm_args.ignoreUnrecognized = JNI_FALSE;
@@ -485,6 +483,10 @@ int gj_runtime_ensure_jvm_started(void)
     if (create_result != JNI_OK)
     {
         log_error_code("Failed to create JVM", create_result);
+        if (create_result == JNI_EVERSION)
+        {
+            gj_runtime_log_error("The JVM is too old: Java 24 or newer is required. Point JAVA_HOME to a newer one.");
+        }
         g_jvm = NULL;
         return 0;
     }
