@@ -100,6 +100,10 @@ class TestInteropTarget :
     @ExportMethod
     fun addInts(a: Int, b: Int): Int = a + b
 
+    /** `vararg` is not supported yet: registered as a single `Int` argument. */
+    @ExportMethod
+    fun sumVararg(vararg values: Int): Int = values.sum()
+
     @ExportMethod
     fun bigNumber(): Long = 5_000_000_001L
 
@@ -237,6 +241,55 @@ class TestInteropTarget :
     fun emitPing(value: Int, text: String): Boolean {
         val _ = pinged.emit(value.toLong(), text)
         return true
+    }
+}
+
+/** A method declared in an interface is exposed by the `@Godot` class that implements it. */
+interface TestShapesContract {
+    @ExportMethod
+    fun fromInterface(): String = "interface"
+}
+
+/** The shapes of `@ExportMethod` function that are supported, see `ExportMethodShapesTest` for the rejected ones. */
+@Godot
+class TestMethodShapes :
+    Node(),
+    TestShapesContract {
+    @ExportMethod
+    fun expressionBody() = 42
+
+    @ExportMethod
+    operator fun plus(value: Int): Int = value + 1
+
+    @ExportMethod
+    infix fun times(value: Int): Int = value * 2
+
+    @Suppress("NOTHING_TO_INLINE") // only to check an inline function can be exported
+    @ExportMethod
+    inline fun inlined(): Int = 3
+
+    @ExportMethod
+    tailrec fun countDown(value: Int): Int = if (value <= 0) 0 else countDown(value - 1)
+
+    @ExportMethod
+    internal fun internalMethod(): Int = 5
+
+    @ExportMethod
+    fun maybeNumber(value: Int?): Int? = value
+
+    @ExportMethod
+    fun maybeText(value: String?): String? = value
+
+    @ExportMethod
+    fun noNumber(): Int? = null
+
+    @ExportMethod
+    fun noText(): String? = null
+
+    /** What GDScript passes a lambda to: a `Callable`, since a Kotlin function type cannot be a parameter. */
+    @ExportMethod
+    fun applyTo(callback: Callable, value: Int): Long = callback.use { callable ->
+        Variant.from(value.toLong()).use { argument -> callable.call(argument).use { it.getValue<Long>() } }
     }
 }
 

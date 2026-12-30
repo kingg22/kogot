@@ -171,6 +171,30 @@ class InteropTest {
 
     @Test fun nullForANonNullableObjectInATypedCallReturnsTheDefault() = gd("t_typed_null_object")
 
+    // region method shapes
+
+    @Test fun supportedFunctionShapes() = gd("t_method_shapes")
+
+    @Test fun methodOfAnInterfaceIsExposed() = gd("t_method_interface")
+
+    @Test fun gdScriptLambdaIsReceivedAsCallable() = gd("t_method_callable")
+
+    @Test fun nullableValueParametersTakeNull() = gd("t_method_nullable_untyped")
+
+    @Test fun nullReturnOfANullableValueIsTheDefaultInATypedCall() = gd("t_method_nullable_typed")
+
+    // endregion
+
+    // region vararg: not supported, these document the current behavior
+
+    @Test fun varargIsRegisteredAsOneArgument() = gd("t_vararg_metadata")
+
+    @Test fun varargMethodTakesExactlyOneValue() = gd("t_vararg_untyped")
+
+    @Test fun varargMethodTakesExactlyOneValueInATypedCall() = gd("t_vararg_typed")
+
+    // endregion
+
     // region GDScript inheriting a Kotlin class
 
     /** A GDScript subclass of a Kotlin class calls the inherited Kotlin method with typed arguments (#245). */
@@ -531,6 +555,68 @@ func t_typed_null_object():
 	var none: Node = null
 	var name_of_none: String = t.typedName(none)
 	return ok(name_of_none == "", name_of_none)
+
+
+func shapes() -> TestMethodShapes:
+	var s := TestMethodShapes.new()
+	add_child(s)
+	return s
+
+
+func t_method_shapes():
+	var s := shapes()
+	var got := [s.expressionBody(), s.plus(1), s.times(4), s.inlined(), s.countDown(3), s.internalMethod()]
+	return ok(got == [42, 2, 8, 3, 0, 5], got)
+
+
+func t_method_interface():
+	var got: String = shapes().fromInterface()
+	return ok(got == "interface", got)
+
+
+func t_method_callable():
+	var s := shapes()
+	var got: int = s.applyTo(func(value): return value * 10, 4)
+	return ok(got == 40, got)
+
+
+func t_method_nullable_untyped():
+	var s = ClassDB.instantiate(&"TestMethodShapes")
+	add_child(s)
+	var got := [s.maybeNumber(7), s.maybeNumber(null), s.maybeText("a"), s.maybeText(null)]
+	return ok(got == [7, null, "a", null], got)
+
+
+# A ptrcall return value already has its declared type, so it cannot hold `null`: the untyped call gives `null`.
+func t_method_nullable_typed():
+	var typed := shapes()
+	var untyped = ClassDB.instantiate(&"TestMethodShapes")
+	add_child(untyped)
+	var number = typed.noNumber()
+	var text = typed.noText()
+	var got := [number, text, untyped.noNumber(), untyped.noText()]
+	return ok(got == [0, "", null, null], got)
+
+
+func t_vararg_metadata():
+	var info := method_info("TestInteropTarget", "sumVararg")
+	var args: Array = info["args"]
+	var is_vararg: bool = info["flags"] & METHOD_FLAG_VARARG != 0
+	return ok(args.size() == 1 and args[0]["type"] == TYPE_INT and not is_vararg, info)
+
+
+func t_vararg_untyped():
+	var t = target()
+	var one = t.sumVararg(5)
+	var others := accepted_calls([["sumVararg", []], ["sumVararg", [1, 2]], ["sumVararg", [[1, 2]]]])
+	return ok(one == 5 and others.is_empty(), [one, others])
+
+
+func t_vararg_typed():
+	var t := typed_target()
+	var one: int = t.sumVararg(5)
+	var accepted := ["t.sumVararg()", "t.sumVararg(1, 2)"].filter(compiles)
+	return ok(one == 5 and accepted.is_empty(), [one, accepted])
 
 
 func t_int():
