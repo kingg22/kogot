@@ -22,7 +22,7 @@ public inline fun <reified T : Resource> GD.load(
     path: String,
     typeHint: String = T::class.simpleName!!,
     cacheMode: ResourceLoader.CacheMode = ResourceLoader.CacheMode.REUSE,
-): T = ResourceLoader.instance.load(path, typeHint, cacheMode).castTo<T>()
+): T = ResourceLoader.instance.load(path, typeHint, cacheMode) as T
 
 /**
  * Like [load], but returns `null` instead of throwing when the resource at [path] is not a [T].
@@ -31,4 +31,4 @@ public inline fun <reified T : Resource> GD.loadOrNull(
     path: String,
     typeHint: String = T::class.simpleName!!,
     cacheMode: ResourceLoader.CacheMode = ResourceLoader.CacheMode.REUSE,
-): T? = ResourceLoader.instance.load(path, typeHint, cacheMode).castToOrNull<T>()
+): T? = ResourceLoader.instance.load(path, typeHint, cacheMode) as? T
