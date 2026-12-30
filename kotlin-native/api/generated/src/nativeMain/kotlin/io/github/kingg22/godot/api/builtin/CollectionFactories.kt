@@ -4,6 +4,7 @@ import io.github.kingg22.godot.api.builtin.internal.toGDE
 import io.github.kingg22.godot.api.internal.UsedFromCodegenGeneratedCode
 import io.github.kingg22.godot.internal.binding.ArrayBinding
 import io.github.kingg22.godot.internal.binding.DictionaryBinding
+import io.github.kingg22.godot.internal.binding.InternalBinding
 import kotlinx.cinterop.COpaquePointer
 import org.jetbrains.annotations.ApiStatus
 
@@ -65,23 +66,27 @@ public inline fun <@MustBeVariant reified K, @MustBeVariant reified V> Map<K, V>
 /** Wraps the array at [rawPtr] without owning it: closing the wrapper never destroys the array. */
 @UsedFromCodegenGeneratedCode
 @ApiStatus.Internal
+@InternalBinding
 public fun VariantArray(rawPtr: COpaquePointer): VariantArray = GodotArray(rawPtr, ElementCodec.VARIANT)
 
 /** Wraps the array at [rawPtr] without owning it: closing the wrapper never destroys the array. */
 @UsedFromCodegenGeneratedCode
 @ApiStatus.Internal
+@InternalBinding
 public inline fun <@MustBeVariant reified T> GodotArray(rawPtr: COpaquePointer): GodotArray<T> =
     wrapGodotArray(rawPtr, ElementCodec.of<T>())
 
 /** Wraps the dictionary at [rawPtr] without owning it: closing the wrapper never destroys the dictionary. */
 @UsedFromCodegenGeneratedCode
 @ApiStatus.Internal
+@InternalBinding
 public fun VariantDictionary(rawPtr: COpaquePointer): VariantDictionary =
     Dictionary(rawPtr, ElementCodec.VARIANT, ElementCodec.VARIANT)
 
 /** Wraps the dictionary at [rawPtr] without owning it: closing the wrapper never destroys the dictionary. */
 @UsedFromCodegenGeneratedCode
 @ApiStatus.Internal
+@InternalBinding
 public inline fun <@MustBeVariant reified K, @MustBeVariant reified V> Dictionary(
     rawPtr: COpaquePointer,
 ): Dictionary<K, V> = wrapDictionary(rawPtr, ElementCodec.of<K>(), ElementCodec.of<V>())

@@ -30,10 +30,12 @@ internal fun wrapperOfPtr(rawPtr: GDExtensionObjectPtr): GodotObject = wrapperOf
  * subclass), and `null` when not. No factory is needed, the wrapper already is of the object's most derived
  * class and is the same instance every time (see issue #206).
  */
+@InternalBinding
 public inline fun <reified Convert : GodotObject> GDExtensionObjectPtr.castToOrNull(): Convert? =
     wrapperOfPtr(this) as? Convert
 
 /** Like `as Convert`: [ClassCastException] when the object is not a [Convert]. */
+@InternalBinding
 public inline fun <reified Convert : GodotObject> GDExtensionObjectPtr.castTo(): Convert =
     castToOrNull<Convert>() ?: throw ClassCastException("Failed to cast pointer to ${Convert::class.simpleName}")
 

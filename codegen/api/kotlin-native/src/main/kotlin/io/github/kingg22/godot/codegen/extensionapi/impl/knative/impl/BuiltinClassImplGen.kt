@@ -127,7 +127,14 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
         classBuilder.primaryConstructor(
             FunSpec
                 .constructorBuilder()
-                .apply { if (codecParameters.isNotEmpty()) addModifiers(KModifier.INTERNAL) }
+                // Wrapping a raw pointer is how the binding borrows engine memory, not something user code does.
+                .apply {
+                    if (codecParameters.isEmpty()) {
+                        addAnnotation(INTERNAL_BINDING)
+                    } else {
+                        addModifiers(KModifier.INTERNAL)
+                    }
+                }
                 .addParameter("rawPtr", COPAQUE_POINTER.copy(nullable = true))
                 .addParameters(codecParameters)
                 .build(),

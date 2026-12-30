@@ -117,6 +117,7 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
         classBuilder.addFunction(
             FunSpec
                 .constructorBuilder()
+                .addAnnotation(INTERNAL_BINDING)
                 .addParameter(
                     ParameterSpec
                         .builder("from", COPAQUE_POINTER)
