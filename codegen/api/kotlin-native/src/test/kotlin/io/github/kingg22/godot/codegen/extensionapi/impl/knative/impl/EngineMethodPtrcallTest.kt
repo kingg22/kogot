@@ -4,7 +4,11 @@ import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.KotlinNativeTypeResolver
 import io.github.kingg22.godot.codegen.extensionapi.impl.noop.EmptyContext
 import io.github.kingg22.godot.codegen.extensionapi.impl.noop.NoOpPackageRegistry
+import io.github.kingg22.godot.codegen.models.config.BuildConfiguration
+import io.github.kingg22.godot.codegen.models.extensionapi.BuiltinClass
 import io.github.kingg22.godot.codegen.models.extensionapi.EngineClass
+import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedBuiltinClass
+import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedBuiltinLayout
 import io.github.kingg22.godot.codegen.models.extensioninterface.GDExtensionInterface
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -25,14 +29,19 @@ class EngineMethodPtrcallTest {
     private val testContext: Context = EmptyContext(NoOpPackageRegistry("test.api"))
 
     /** The body of a method, as one single-spaced string: KotlinPoet wraps long lines wherever it likes. */
-    private fun body(returnValue: String?, vararg argumentTypes: String, static: Boolean = false): String {
+    private fun body(
+        returnValue: String?,
+        vararg argumentTypes: String,
+        static: Boolean = false,
+        context: Context = testContext,
+    ): String {
         val arguments = argumentTypes.withIndex().joinToString { (i, type) -> """{"name": "a$i", $type}""" }
         val returns = returnValue?.let { """, "return_value": {$it}""" }.orEmpty()
         val method = Json.decodeFromString<EngineClass.ClassMethod>(
             """{"name": "m", "is_const": false, "is_vararg": false, "is_static": $static, "is_virtual": false,
                 "hash": 1, "arguments": [$arguments]$returns}""",
         )
-        return context(testContext) { generator.buildMethodBody(method, "Node") }
+        return context(context) { generator.buildMethodBody(method, "Node") }
             .toString()
             .replace(Regex("\\s+"), " ")
     }
@@ -87,5 +96,27 @@ class EngineMethodPtrcallTest {
         assertThrows(IllegalStateException::class.java) {
             val _ = body(null, *Array(17) { type("bool") })
         }
+    }
+
+    @Test
+    fun `with double precision a Vector2 goes by pointer and is read out of a buffer`() {
+        val vector2 = ResolvedBuiltinClass(
+            raw = Json.decodeFromString<BuiltinClass>(
+                """{"name": "Vector2", "indexing_return_type": null, "is_keyed": false, "has_destructor": false,
+                    "operators": [], "constructors": [], "members": [], "methods": []}""",
+            ),
+            layout = ResolvedBuiltinLayout("Vector2", BuildConfiguration.DOUBLE_64, 16, 8, emptyMap(), emptyMap()),
+            constructors = emptyList(),
+            enums = emptyList(),
+        )
+        val double = EmptyContext(NoOpPackageRegistry("test.api"), "double", listOf(vector2))
+
+        val code = body(type("Vector2"), type("Vector2"), context = double)
+
+        assertFalse("PtrcallSlot" in code, code)
+        assertTrue(code.contains("kogot_ptrcall_v1("), code)
+        assertTrue(code.contains("a0.rawPtr"), code)
+        assertTrue(code.contains("retPtr, 1u,"), code)
+        assertTrue(code.contains("Vector2.readFrom(retPtr)"), code)
     }
 }

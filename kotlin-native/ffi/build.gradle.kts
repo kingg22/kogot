@@ -37,7 +37,7 @@ fun KotlinNativeTarget.configureGodotInterop() {
         "compileKogotPtrcall${name.replaceFirstChar(Char::uppercase)}",
     ) {
         source = cinteropDir.file("kogot_ptrcall.c")
-        headers.from(cinteropDir.file("kogot_ptrcall.h"))
+        headers.from(cinteropDir.file("kogot_ptrcall.h"), godotHeaders.file("gdextension_interface.h"))
         includeDirs.from(cinteropDir, godotHeaders)
         this.konanTarget = this@configureGodotInterop.konanTarget.name
         this.kotlinVersion = libs.versions.kotlin

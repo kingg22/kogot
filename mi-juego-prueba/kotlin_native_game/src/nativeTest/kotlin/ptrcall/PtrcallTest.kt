@@ -48,9 +48,12 @@ class ReentrantNode : Node() {
 /** Calls engine methods while `duplicate` is still inside the engine, constructing the copy. */
 @Godot
 class ConstructedDuringCall : Node() {
-    val childrenAtConstruction = getChildCount(includeInternal = true)
+    var childrenAtConstruction = -1
 
     init {
+        // An internal child is not copied by `duplicate`, so the copy only counts the one its own constructor adds.
+        addChild(node = Node(), internal = Node.InternalMode.FRONT)
+        childrenAtConstruction = getChildCount(includeInternal = true)
         processPriority = 21
     }
 }
@@ -125,7 +128,7 @@ class PtrcallTest {
         val original = instantiate<ConstructedDuringCall>()
         val copy = original.duplicate() as ConstructedDuringCall
 
-        assertEquals(0, copy.childrenAtConstruction)
+        assertEquals(1, copy.childrenAtConstruction)
         assertEquals(original.processPriority, copy.processPriority)
         copy.queueFree()
         original.queueFree()

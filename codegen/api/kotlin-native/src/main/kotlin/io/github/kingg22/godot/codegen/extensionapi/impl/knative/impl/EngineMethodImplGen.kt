@@ -192,12 +192,16 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
         val kind = when {
             returnType == null || resolvedReturn == null -> ReturnKind.VOID
 
-            returnType in VALUE_BUILTINS -> ReturnKind.SLOT
+            // Only the single precision value builtin fits the slot: with doubles it is a pointer backed class.
+            returnType in VALUE_BUILTINS -> if (ctx.isDoublePrecision) ReturnKind.BUFFER else ReturnKind.SLOT
 
             isBuiltinInstance(returnType, resolvedReturn) -> ReturnKind.INSTANCE
 
+            // No method of the supported API versions does this. Returning one needs a decision on who owns and
+            // frees the copy, so fail here instead of handing out memory that is already released.
             ctx.isNativeStructure(returnType) && resolvedReturn != COPAQUE_POINTER &&
-                (resolvedReturn as? ParameterizedTypeName)?.rawType != C_POINTER -> ReturnKind.STRUCT
+                (resolvedReturn as? ParameterizedTypeName)?.rawType != C_POINTER ->
+                error("$className.${method.name} returns the native structure '$returnType' by value")
 
             else -> ReturnKind.SLOT
         }
@@ -212,7 +216,7 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
                 when (kind) {
                     ReturnKind.VOID -> add("null,\n")
                     ReturnKind.INSTANCE -> add("retPtr.rawPtr,\n")
-                    ReturnKind.STRUCT -> add("retPtr.%M,\n", cinteropPtr)
+                    ReturnKind.BUFFER -> add("retPtr,\n")
                     ReturnKind.SLOT -> Unit
                 }
                 if (slots.isNotEmpty()) {
@@ -230,25 +234,27 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
                 add("%L\n", call)
                 return@buildCodeBlock
             }
-            val returns = !setterMode
             when (kind) {
                 ReturnKind.INSTANCE -> {
                     add(buildReturnAlloc(returnType, implPackageRegistry, resolvedReturn))
                     add("%L\n", call)
                 }
 
-                ReturnKind.STRUCT -> {
-                    if (returns) add("return ")
+                // The value is read out of the buffer before its scope ends.
+                ReturnKind.BUFFER -> {
+                    add("return ")
                     beginControlFlow("%M", memScoped)
                     add(buildReturnAlloc(returnType, implPackageRegistry, resolvedReturn))
                     add("%L\n", call)
+                    addStatement("%T.readFrom(retPtr)", resolvedReturn)
+                    endControlFlow()
+                    return@buildCodeBlock
                 }
 
                 else -> add("val retSlot = %L\n", call)
             }
 
             add(buildResult(method, className, returnType, resolvedReturn, kind, setterMode))
-            if (kind == ReturnKind.STRUCT) endControlFlow()
         }
     }
 
@@ -350,7 +356,8 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
         val safeCall = if (arg.isNullable) "?" else ""
 
         return when {
-            arg.type in VALUE_BUILTINS -> Slot(CodeBlock.of("%N.toPtrcallSlot()", name))
+            arg.type in VALUE_BUILTINS && !ctx.isDoublePrecision ->
+                Slot(CodeBlock.of("%N.toPtrcallSlot()", name))
 
             kotlinType == BOOLEAN -> Slot(CodeBlock.of("if·(%N)·1L·else·0L", name))
 
@@ -397,8 +404,8 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
         /** A builtin or container instance the engine assigns into. */
         INSTANCE,
 
-        /** A native structure, returned by value. */
-        STRUCT,
+        /** A value builtin that does not fit the slot: written to a temporary buffer and copied out. */
+        BUFFER,
     }
 
     // ── vararg body ───────────────────────────────────────────────
