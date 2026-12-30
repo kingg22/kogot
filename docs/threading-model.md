@@ -51,9 +51,13 @@ API oficial de Godot, y confinar al principal prohibiría usos válidos. En su l
 ## Llamadas al motor desde varios threads y re-entrada
 
 Los métodos de clases del motor generados con ptrcall pasan por las funciones C `kogot_ptrcall_*`
-(`kotlin-native/ffi/nativeInterop/cinterop/kogot_ptrcall.h`): los argumentos, el array de punteros y el retorno viven
-en la pila de C de cada llamada. No hay búfer compartido ni estado por thread, así que una llamada desde un worker o
-una llamada que vuelve a entrar en Kotlin no puede pisar los valores de otra.
+(`kotlin-native/ffi/nativeInterop/cinterop/kogot_ptrcall.h`): los slots de los argumentos, el array de punteros y los
+retornos que caben en 8 bytes viven en la pila de C de cada llamada. No hay búfer compartido ni estado por thread, así
+que una llamada desde un worker o una llamada que vuelve a entrar en Kotlin no puede pisar los valores de otra.
+
+No todas las llamadas quedan libres de asignaciones: un retorno builtin o contenedor crea antes la instancia donde
+escribe el motor, y en doble precisión un retorno `Vector2` usa un búfer temporal con `memScoped`. Ese almacenamiento
+también es propio de cada llamada.
 
 ## Liberación de referencias por thread
 

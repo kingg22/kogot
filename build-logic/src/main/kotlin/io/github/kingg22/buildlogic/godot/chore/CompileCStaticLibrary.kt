@@ -9,6 +9,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -39,8 +40,9 @@ abstract class CompileCStaticLibrary : DefaultTask() {
     @get:Input
     abstract val kotlinVersion: Property<String>
 
-    /** `kotlin.native.home`, when the build sets it. */
-    @get:Internal
+    /** `kotlin.native.home`, when the build sets it: a different distribution rebuilds the library. */
+    @get:Input
+    @get:Optional
     abstract val konanHome: Property<String>
 
     /** Where the Kotlin Gradle plugin unpacks distributions when [konanHome] is not set. */
