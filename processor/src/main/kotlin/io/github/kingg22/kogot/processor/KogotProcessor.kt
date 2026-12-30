@@ -152,6 +152,18 @@ class KogotProcessor(environment: SymbolProcessorEnvironment) : SymbolProcessor 
                     )
                 }
 
+                parameters.dropLast(1).firstOrNull { it.isVararg }?.let { vararg ->
+                    diagnostics.add(
+                        DiagnosticMessage.error(
+                            code = DiagnosticCode.PARAMETER_AFTER_VARARG,
+                            message = "@ExportMethod '$methodName' has parameters after the vararg '${vararg.name}'",
+                            location = DiagnosticLocation(classInfo.filePath, classInfo.lineNumber, 0),
+                            help = "Declare '${vararg.name}' as the last parameter",
+                            note = "Godot only takes extra arguments after the declared ones",
+                        ),
+                    )
+                }
+
                 for ((parameterName, parameterType, hasDefaultValue) in parameters) {
                     if (!isValidMethodType(parameterType)) {
                         diagnostics.add(

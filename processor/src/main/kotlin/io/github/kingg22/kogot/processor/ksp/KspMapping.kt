@@ -400,6 +400,7 @@ fun KSFunctionDeclaration.toFunctionInfo(): FunctionInfo {
             name = param.name?.asString() ?: UNKNOWN,
             type = param.type.resolve().takeUnless { it.isError }?.toSignatureTypeInfo() ?: TypeInfo(UNKNOWN, UNKNOWN),
             hasDefaultValue = param.hasDefault,
+            isVararg = param.isVararg,
         )
     }
 

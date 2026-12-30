@@ -10,6 +10,7 @@ data class DiagnosticCode(val code: String) {
         val INVALID_EXPORT_METHOD_TYPE = DiagnosticCode("KOGOT-102")
         val UNSUPPORTED_METHOD_DEFAULT_ARGUMENT = DiagnosticCode("KOGOT-103")
         val MISSING_NO_ARG_CONSTRUCTOR = DiagnosticCode("KOGOT-104")
+        val PARAMETER_AFTER_VARARG = DiagnosticCode("KOGOT-105")
         val GENERATION_FAILED = DiagnosticCode("KOGOT-201")
         val INVALID_SIGNAL_PROPERTY_TYPE = DiagnosticCode("KOGOT-301")
         val REDUNDANT_SIGNAL_PARAMS = DiagnosticCode("KOGOT-302")
