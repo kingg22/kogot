@@ -14,6 +14,7 @@ Resultado actual: **todos PASS**; los bugs abiertos se comprueban con `assertKno
 | GDScript → Kotlin | `@ExportMethod` | Como parámetros: `Int`, `Long`, `Short`, `Float`, `Double`, `Boolean`, `String` (con texto no ASCII), `GodotString` y los builtins de Godot (vectores, rects, transforms, `Color`, `StringName`, `NodePath`, `RID`, `Callable`, `Signal`, `Array` con o sin tipo, `Dictionary`, los `Packed*Array`), cada uno con ida y vuelta. Un builtin nullable recibe `null`. Un parámetro con elementos tipados (`GodotArray<Long>`, `Dictionary<String, Long>`) solo acepta un contenedor tipado. Retornos, además, de `Variant`, con el tipo de Variant correcto (`typeof`). `Byte` no está admitido. |
 | GDScript → Kotlin | parámetro `Variant` | Llegan `Color`, `Array` (con o sin tipo), `Dictionary`, `PackedInt32Array`, objetos y `null`, con su tipo y valor. Un `Array` se pasa por referencia: lo que Kotlin agrega, GDScript lo ve. |
 | GDScript → Kotlin | objetos | Kotlin recibe **la misma instancia** (`===`) que ya conoce: identidad canónica a través de la frontera. |
+| GDScript → Kotlin | llamada con tipos estáticos (`ptrcall`) | Los mismos tipos de parámetro y retorno devuelven los mismos valores que sin tipos, también desde una clase GDScript que hereda de Kotlin. |
 | GDScript ↔ Kotlin | `@Export` | `Int`, `String` y `Float`: valor por defecto, set y get desde GDScript, también con tipos estáticos. |
 | Kotlin → GDScript | `Object.call` | Kotlin llama a un método GDScript y recibe su retorno. |
 | Kotlin → GDScript | `@RegisterSignal` | La señal emitida en Kotlin llega a un handler GDScript con sus argumentos. |
@@ -40,19 +41,26 @@ igual como `open fun`, así que sobrescribirlos compila pero no hace nada (#249)
 
 El resto de las `*Extension` se despacha por completo.
 
+## Límites de las llamadas tipadas
+
+- Un `ptrcall` no puede devolver un error: si Kotlin rechaza un argumento (p. ej. `null` en un parámetro no nullable), se
+  imprime el error y el script sigue con el valor por defecto.
+- Un objeto **ya liberado** llega como puntero sin validar y puede referirse a otro objeto. Godot hace lo mismo con sus
+  propios métodos (`add_child`). Sin tipos, kogot lo rechaza.
+- Sin tipos exactos no se convierte `int` a `float`: un `int` en un parámetro `Float` se rechaza.
+
 ## Bugs encontrados
 
 | Issue | Severidad | Qué pasa |
 |---|---|---|
-| #245 | **crash** | Una llamada **tipada** de GDScript a un `@ExportMethod` (`var t := TestOne.new(); var r: int = t.addTwo(2, 3)`) crashea el motor con SIGSEGV: kogot registra los métodos con `ptrcall_func = null`. Pasa también con el `TestOne.addTwo` que ya existía, y dentro de una clase GDScript que hereda de Kotlin si sus parámetros tienen tipo. Las propiedades `@Export` y las señales no se ven afectadas. |
 | #248 | media | No se puede escribir un `@ExportMethod` que no devuelva nada (`Unit`), ni uno con parámetros o retorno de objeto. |
 | #249 | media | Los 37 virtuales de `*Extension` que no se despachan, en silencio. |
 | #250 | baja | `getValue<GodotArray<Long>>()` o `getValue<Dictionary<String, Long>>()` sobre un contenedor sin tipo lanza *"Expected class GodotArray but got class GodotArray"*, y GDScript lo reporta como *"Nonexistent function"*. |
 
 ## Cómo está escrita la prueba, por los bugs de arriba
 
-- Los objetos Kotlin se guardan en variables **sin tipo** y el objetivo principal se crea con `ClassDB.instantiate`. Con
-  tipos, la llamada crashea (#245).
+- Las comprobaciones sin tipos usan variables **sin tipo** (van por `call_func`); las de `t_typed_*` declaran todos los
+  tipos para que GDScript use `ptrcall`.
 - En lugar de devolver objetos se compara la identidad del lado Kotlin (#248).
 - Las clases `*ServerExtension` no se instancian aquí: instanciar una reemplaza el singleton del motor (ver
   `docs/inheritance-matrix.md`).

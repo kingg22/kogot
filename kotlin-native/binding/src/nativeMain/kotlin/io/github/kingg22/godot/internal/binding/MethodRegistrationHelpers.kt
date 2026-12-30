@@ -73,6 +73,13 @@ public fun registerMethod(
     val methodNameStr = methodName.toStringName()
     val flagsUInt = flags.value.toUInt()
     val returnTypeGde = returnType.toGDE()
+    val signature = PtrcallSignature(
+        name = "$className.$methodName",
+        call = callFunction,
+        argumentTypes = arguments.map { it.type },
+        returnType = returnType.takeIf { hasReturnValue },
+    )
+    val userdata = PtrcallSignatures.register(className, signature)
     val hasReturnGde = if (hasReturnValue) GDExtensionBool.TRUE else GDExtensionBool.FALSE
 
     classNameStr.use { classNameStr ->
@@ -122,9 +129,9 @@ public fun registerMethod(
                     // Build method info with pre-allocated pointers
                     val methodInfo = cValue<GDExtensionClassMethodInfo> {
                         name = methodNameStr.rawPtr
-                        method_userdata = null
+                        method_userdata = userdata
                         call_func = callFunction
-                        ptrcall_func = null
+                        ptrcall_func = methodPtrcall
                         method_flags = flagsUInt
                         has_return_value = hasReturnGde
                         return_value_info = returnValueInfo

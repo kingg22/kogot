@@ -310,4 +310,5 @@ public fun unregisterClass(className: String) {
             classStringName.rawPtr,
         )
     }
+    PtrcallSignatures.release(className)
 }

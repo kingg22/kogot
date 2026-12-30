@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class, ExperimentalGodotKotlin::class)
+@file:OptIn(ExperimentalGodotKotlin::class)
 
 package io.github.kingg22.godot.test.interop
 
@@ -10,9 +10,7 @@ import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.core.SceneTree
 import io.github.kingg22.godot.api.core.refcounted.GDScript
 import io.github.kingg22.godot.api.singleton.Engine
-import io.github.kingg22.godot.castTo
 import io.github.kingg22.godot.test.assertKnownBug
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -34,6 +32,22 @@ class InteropTest {
     @Test fun onlyObjectsHaveAClassName() = gd("t_class_name_metadata")
 
     @Test fun typedReceiverPassesAnyValueToAVariantParameter() = gd("t_typed_variant_call")
+
+    // endregion
+
+    // region statically typed calls: Godot takes the ptrcall path (#245)
+
+    @Test fun typedPrimitives() = gd("t_typed_primitives")
+
+    @Test fun typedEveryBuiltinTypeRoundTrips() = gd("t_typed_type_echo")
+
+    @Test fun typedCollections() = gd("t_typed_collections")
+
+    @Test fun typedObjects() = gd("t_typed_objects")
+
+    @Test fun typedRefCountedRoundTripKeepsItsCount() = gd("t_typed_resource_round_trip")
+
+    @Test fun typedCallsWithoutArguments() = gd("t_typed_without_arguments")
 
     // endregion
 
@@ -139,9 +153,27 @@ class InteropTest {
 
     // endregion
 
-    // region GDScript inheriting a Kotlin class (#245)
+    // endregion
 
-    /** #245: GDScript subclass of a Kotlin class calls the inherited Kotlin method (untyped on purpose). */
+    // region other ways to call, and calls that must fail
+
+    @Test fun callCallvCallableAndSignalReachTheMethod() = gd("t_dynamic_call_styles")
+
+    @Test fun typedReceiverPassesUntypedArguments() = gd("t_typed_receiver_untyped_arguments")
+
+    @Test fun wrongArgumentCountIsRejected() = gd("t_reject_argument_count")
+
+    @Test fun wrongTypeOrOrderIsRejected() = gd("t_reject_argument_types")
+
+    @Test fun freedObjectIsRejectedByAnUntypedCall() = gd("t_reject_freed_object")
+
+    @Test fun typedCallsThatCannotCompileAreRejected() = gd("t_reject_at_compile_time")
+
+    @Test fun nullForANonNullableObjectInATypedCallReturnsTheDefault() = gd("t_typed_null_object")
+
+    // region GDScript inheriting a Kotlin class
+
+    /** A GDScript subclass of a Kotlin class calls the inherited Kotlin method with typed arguments (#245). */
     @Test fun gdScriptSubclassCallsInheritedKotlinMethod() = gd("t_child_calls_kotlin")
 
     @Test fun gdScriptSubclassIsStillTheKotlinClass() = gd("t_child_is_class")
@@ -199,7 +231,7 @@ class InteropTest {
         check(script.reload() == GodotError.OK) { "the GDScript did not compile" }
         val node = Node()
         node.setScript(script)
-        Engine.instance.getMainLoop().castTo<SceneTree>().root.addChild(node = node)
+        (Engine.instance.getMainLoop() as SceneTree).root.addChild(node = node)
         val failure = function.toStringName().use { name -> node.call(name).use { it.toString() } }
         assertEquals("", failure, "$function failed")
     }
@@ -208,6 +240,8 @@ class InteropTest {
         /** GDScript side of the checks, one `t_*` function per check. */
         const val GDSCRIPT = """
 extends Node
+
+signal poke
 
 var pings := []
 var received := []
@@ -231,10 +265,9 @@ func _on_ping(value: int, text: String) -> void:
 	pings.append([value, text])
 
 
-# A GDScript class that extends a Kotlin class. Untyped on purpose: with typed arguments GDScript compiles the call to
-# the Kotlin method as a ptrcall, which kogot does not register yet, and the engine crashes (#245).
+# A GDScript class that extends a Kotlin class.
 class GdChild extends TestInteropTarget:
-	func gd_sum_via_kotlin(a, b):
+	func gd_sum_via_kotlin(a: int, b: int) -> int:
 		return addInts(a, b) + 1
 
 
@@ -245,10 +278,9 @@ func method_info(cls: StringName, method: String) -> Dictionary:
 	return {}
 
 
-# Built through ClassDB on purpose. With `TestInteropTarget.new()` (typed or not, GDScript infers it) every call is
-# typed, and typed calls still crash (#245).
+# No return type on purpose: the calls of the untyped checks go through `call_func`.
 func target():
-	var t: Object = ClassDB.instantiate(&"TestInteropTarget")
+	var t = ClassDB.instantiate(&"TestInteropTarget")
 	add_child(t)
 	return t
 
@@ -284,17 +316,221 @@ func t_class_name_metadata():
 	return ok(named.is_empty(), named)
 
 
-# Only parsed, never run: a statically typed call to an @ExportMethod crashes the engine (#245).
+func typed_target() -> TestInteropTarget:
+	var t := TestInteropTarget.new()
+	add_child(t)
+	return t
+
+
 func t_typed_variant_call():
+	var t := typed_target()
+	var seen := [t.variantType(42), t.variantType(Color.RED), t.variantType([1])]
+	return ok(seen == ["INT", "COLOR", "ARRAY"], seen)
+
+
+func t_typed_primitives():
+	var t := typed_target()
+	var sum: int = t.addInts(2, 3)
+	var longs: int = t.addLongs(5000000000, 1)
+	var half: float = t.half(5.0)
+	var doubles: float = t.addDoubles(0.1, 0.2)
+	var negated: bool = t.negate(true)
+	var short: int = t.nextShort(41)
+	var greeting: String = t.greet("Ñandú 🐧")
+	var scaled: Vector2 = t.scale(Vector2(1.5, -2), 2.0)
+	var crossed: Vector3 = t.cross(Vector3(1, 0, 0), Vector3(0, 1, 0))
+	var inverted: Color = t.invert(Color(0.25, 0.5, 1.0, 0.75))
+	var swapped: Vector2i = t.swapAxes(Vector2i(1, 2))
+	var upper: StringName = t.upper(&"abc")
+	var got := [sum, longs, half, doubles, negated, short, greeting, scaled, crossed, inverted, swapped, upper]
+	var expected := [5, 5000000001, 2.5, 0.1 + 0.2, false, 42, "Hola, Ñandú 🐧, desde Kotlin", Vector2(3, -4),
+			Vector3(0, 0, 1), Color(0.75, 0.5, 0.0, 0.75), Vector2i(2, 1), &"ABC"]
+	return ok(got == expected, got)
+
+
+# One script per type, so that both the argument and the return value are statically typed.
+func t_typed_type_echo():
+	var typed: Array[int] = [4, 5]
+	var typed_dictionary: Dictionary[String, int] = {"a": 1}
+	var cases := [
+		["StringName", "StringName", &"a"], ["NodePath", "NodePath", ^"a/b"],
+		["Vector2", "Vector2", Vector2(1, 2)], ["Vector2i", "Vector2i", Vector2i(1, 2)],
+		["Vector3", "Vector3", Vector3(1, 2, 3)], ["Vector3i", "Vector3i", Vector3i(1, 2, 3)],
+		["Vector4", "Vector4", Vector4(1, 2, 3, 4)], ["Vector4i", "Vector4i", Vector4i(1, 2, 3, 4)],
+		["Rect2", "Rect2", Rect2(1, 2, 3, 4)], ["Rect2i", "Rect2i", Rect2i(1, 2, 3, 4)],
+		["Transform2D", "Transform2D", Transform2D(1.0, Vector2(2, 3))],
+		["Transform3D", "Transform3D", Transform3D(Basis(), Vector3(1, 2, 3))],
+		["Plane", "Plane", Plane(Vector3.UP, 2.0)], ["Quaternion", "Quaternion", Quaternion(Vector3.UP, 1.0)],
+		["AABB", "AABB", AABB(Vector3.ONE, Vector3.ONE)], ["Basis", "Basis", Basis(Vector3.UP, 1.0)],
+		["Projection", "Projection", Projection.create_perspective(60.0, 1.0, 0.1, 10.0)],
+		["Color", "Color", Color(0.25, 0.5, 1.0)], ["RID", "RID", RID()],
+		["Callable", "Callable", Callable(self, "gd_triple")], ["Signal", "Signal", tree_entered],
+		["Array", "Array", [1, "a"]], ["TypedArray", "Array[int]", typed],
+		["Dictionary", "Dictionary[String, int]", typed_dictionary],
+		["PackedByteArray", "PackedByteArray", PackedByteArray([1, 2])],
+		["PackedInt32Array", "PackedInt32Array", PackedInt32Array([1, 2])],
+		["PackedInt64Array", "PackedInt64Array", PackedInt64Array([1, 2])],
+		["PackedFloat32Array", "PackedFloat32Array", PackedFloat32Array([1.5])],
+		["PackedFloat64Array", "PackedFloat64Array", PackedFloat64Array([1.5])],
+		["PackedStringArray", "PackedStringArray", PackedStringArray(["a"])],
+		["PackedVector2Array", "PackedVector2Array", PackedVector2Array([Vector2.ONE])],
+		["PackedVector3Array", "PackedVector3Array", PackedVector3Array([Vector3.ONE])],
+		["PackedVector4Array", "PackedVector4Array", PackedVector4Array([Vector4.ONE])],
+		["PackedColorArray", "PackedColorArray", PackedColorArray([Color.RED])],
+		["GodotString", "String", "texto"],
+	]
+	var echo: Object = ClassDB.instantiate(&"TestTypeEcho")
+	var failures := []
+	for case in cases:
+		var script := GDScript.new()
+		script.source_code = ("extends RefCounted\n" \
+				+ "func f(echo: TestTypeEcho, value: %s) -> %s:\n" \
+				+ "\tvar result: %s = echo.echo%s(value)\n" \
+				+ "\treturn result\n") % [case[1], case[1], case[1], case[0]]
+		if script.reload() != OK:
+			failures.append("%s: does not compile" % case[0])
+			continue
+		var result = script.new().f(echo, case[2])
+		if typeof(result) != typeof(case[2]) or result != case[2]:
+			failures.append("%s: %s" % [case[0], result])
+	echo.free()
+	return ok(failures.is_empty(), failures)
+
+
+func t_typed_collections():
+	var t := typed_target()
+	var shared := [1, 2, 3]
+	var typed: Array[int] = [4, 5]
+	var map := {"b": 2, "a": 1}
+	var packed := PackedInt32Array([1, 2, 3])
+	var sum: int = t.sumArray(shared)
+	var typed_sum: int = t.sumTyped(typed)
+	var new_size: int = t.appendTo(shared)
+	var made: Array = t.makeArray(3)
+	var described: String = t.describe(map)
+	var dictionary: Dictionary = t.makeDictionary()
+	var doubled: PackedInt32Array = t.doubled(packed)
+	var got := [sum, typed_sum, new_size, shared, made, described, dictionary, doubled]
+	var expected := [6, 9, 4, [1, 2, 3, 99], [0, 1, 2, "end"], "a=1,b=2", {"uno": 1, "dos": 2},
+			PackedInt32Array([2, 4, 6])]
+	return ok(got == expected, got)
+
+
+func t_typed_objects():
+	var t := typed_target()
+	var node: Node = self
+	var none: Node = null
+	var typed_name: String = t.typedName(node)
+	var names := [t.nameOrNull(node), t.nameOrNull(none)]
+	var same: Node = t.echoNode(node)
+	var nothing: Node = t.echoNode(none)
+	var parent: Node = t.parentNode()
+	var passed: bool = typed_name == String(name) and names == [String(name), "<null>"]
+	return ok(passed and is_same(same, self) and nothing == null and is_same(parent, self), [typed_name, names, same])
+
+
+func t_typed_resource_round_trip():
+	var t := typed_target()
+	var resource := Resource.new()
+	for i in 10:
+		var echoed: Resource = t.echoResource(resource)
+		if not is_same(echoed, resource):
+			return "not the same resource"
+	var settled := resource.get_reference_count()
+	for i in 100:
+		var echoed: Resource = t.echoResource(resource)
+		if not is_same(echoed, resource):
+			return "not the same resource"
+	# A returned reference that is the only one left must keep the object alive.
+	var kept: Resource = t.echoResource(Resource.new())
+	var none: Resource = null
+	var nothing: Resource = t.echoResource(none)
+	var passed: bool = is_instance_valid(kept) and kept.get_reference_count() >= 1 and nothing == null
+	return ok(passed and resource.get_reference_count() == settled, "%d -> %d" % [settled, resource.get_reference_count()])
+
+
+func t_typed_without_arguments():
+	var t := typed_target()
+	var big: int = t.bigNumber()
+	t._set_counter(7)
+	var counter: int = t._get_counter()
+	t.resetCounter()
+	var reset: int = t._get_counter()
+	t.payload = "texto"
+	var payload: Variant = t._get_payload()
+	var got := [big, counter, reset, payload]
+	return ok(got == [5000000001, 7, 0, "texto"], got)
+
+
+func t_dynamic_call_styles():
+	var t = target()
+	var got := [t.call("addInts", 2, 3), t.callv("addInts", [2, 3]), Callable(t, "addInts").call(2, 3),
+			Callable(t, "addInts").bind(3).call(2)]
+	t.counter = 7
+	poke.connect(t.resetCounter)
+	poke.emit()
+	poke.disconnect(t.resetCounter)
+	got.append(t.counter)
+	return ok(got == [5, 5, 5, 5, 0], got)
+
+
+# The declared types are unknown until run time, so GDScript takes the `call_func` path with a typed receiver.
+func t_typed_receiver_untyped_arguments():
+	var t := typed_target()
+	var a = 2
+	var b = 3
+	var sum: int = t.addInts(a, b)
+	return ok(sum == 5, sum)
+
+
+# `callv` does not stop the script on a rejected call: it prints the error and returns `null`.
+func accepted_calls(cases: Array) -> Array:
+	var t = target()
+	return cases.filter(func(case): return t.callv(case[0], case[1]) != null)
+
+
+func t_reject_argument_count():
+	var accepted := accepted_calls([["addInts", [1]], ["addInts", []], ["addInts", [1, 2, 3]], ["bigNumber", [1]]])
+	return ok(accepted.is_empty(), accepted)
+
+
+func t_reject_argument_types():
+	var accepted := accepted_calls([
+		["addInts", ["a", 2]], ["scale", [2.0, Vector2.ONE]], ["typedName", [null]],
+		["typedName", [Resource.new()]], ["greet", [1]],
+	])
+	return ok(accepted.is_empty(), accepted)
+
+
+# The `call_func` path carries the instance id, so a freed object is rejected, even by a nullable parameter.
+func t_reject_freed_object():
+	var t = target()
+	var freed := Node.new()
+	freed.free()
+	var got := [t.callv("typedName", [freed]), t.callv("nameOrNull", [freed]), t.callv("echoNode", [freed])]
+	return ok(got == [null, null, null], got)
+
+
+func compiles(call: String) -> bool:
 	var script := GDScript.new()
-	script.source_code = "extends Node\n" \
-		+ "func f():\n" \
-		+ "\tvar t := TestInteropTarget.new()\n" \
-		+ "\tt.variantType(42)\n" \
-		+ "\tt.variantType(Color.RED)\n" \
-		+ "\tt.variantType([1])\n"
-	var error := script.reload()
-	return ok(error == OK, error_string(error))
+	script.source_code = "extends Node\nfunc f(t: TestInteropTarget):\n\t%s\n" % call
+	return script.reload() == OK
+
+
+func t_reject_at_compile_time():
+	if not compiles("t.addInts(1, 2)"):
+		return "a valid call does not compile"
+	var accepted := ["t.addInts(1)", "t.addInts(1, 2, 3)", "t.addInts('a', 2)", "t.scale(2.0, Vector2.ONE)",
+			"t.typedName(Resource.new())", "t.addInts(a = 1, b = 2)"].filter(compiles)
+	return ok(accepted.is_empty(), accepted)
+
+
+# A ptrcall cannot fail: the error is printed, the method does not run and the script goes on with the default.
+func t_typed_null_object():
+	var t := typed_target()
+	var none: Node = null
+	var name_of_none: String = t.typedName(none)
+	return ok(name_of_none == "", name_of_none)
 
 
 func t_int():
@@ -573,8 +809,7 @@ func t_child_is_class():
 	return ok(child.is_class("TestInteropTarget") and child is TestInteropTarget)
 
 
-# Writes a 3x2 .kimg (RGBA 10, 20, 30, 255), registers the Kotlin loader and loads it. Every Kotlin object is held in an
-# untyped variable: a statically typed call to an @ExportMethod crashes the engine (no ptrcall registered, #245).
+# Writes a 3x2 .kimg (RGBA 10, 20, 30, 255), registers the Kotlin loader and loads it.
 func load_kimg() -> Array:
 	var loader = TestKotlinImageLoader.new()
 	loader.add_format_loader()
