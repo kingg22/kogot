@@ -1,10 +1,8 @@
-@file:OptIn(ExperimentalForeignApi::class, ExperimentalGodotKotlin::class, InternalBinding::class)
+@file:OptIn(ExperimentalForeignApi::class, InternalBinding::class)
 
 package io.github.kingg22.godot.test.refcounted
 
-import io.github.kingg22.godot.api.ExperimentalGodotKotlin
 import io.github.kingg22.godot.api.builtin.toStringName
-import io.github.kingg22.godot.api.core.RefCounted
 import io.github.kingg22.godot.api.core.refcounted.Image
 import io.github.kingg22.godot.api.singleton.ClassDB
 import io.github.kingg22.godot.api.utils.GD
