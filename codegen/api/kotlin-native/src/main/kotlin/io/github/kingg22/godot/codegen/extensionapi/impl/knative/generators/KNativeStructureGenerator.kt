@@ -196,6 +196,8 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
     private fun classifyField(field: NativeStructureField, resolvedType: TypeName, fieldSizeBytes: Int): FieldKind {
         val clean = field.type.removePrefix("const ").trim()
 
+        if (clean.replace(" ", "") == "Object*") return FieldKind.ObjectPointer
+
         // Raw pointer
         if (clean.endsWith("*")) return FieldKind.OpaquePointer
 
@@ -309,9 +311,11 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     /** Returns the Kotlin [TypeName] that should appear in the property declaration. */
+    context(context: Context)
     private fun fieldPublicType(kind: FieldKind, fallback: TypeName): TypeName = when (kind) {
         is FieldKind.Primitive -> kind.kotlinType
         is FieldKind.OpaquePointer -> COPAQUE_POINTER
+        is FieldKind.ObjectPointer -> context.classNameForOrDefault("GodotObject").copy(nullable = true)
         is FieldKind.Builtin -> kind.kotlinType
         is FieldKind.NativeStruct -> kind.kotlinType
         is FieldKind.GodotEnumKind -> kind.kotlinType

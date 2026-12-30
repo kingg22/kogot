@@ -103,4 +103,13 @@ class NativeStructureLayoutTest {
         assertTrue(code.contains("getInt(storage, 32)"), code)
         assertTrue(code.contains("setInt(storage, 36, value.value.toInt())"), code)
     }
+
+    @Test
+    fun `an Object pointer field is the wrapper of the object or null`() {
+        val code = generated.getValue("PhysicsServer2DExtensionRayResult").toString()
+
+        assertTrue(code.contains("collider: test.GodotObject?"), code)
+        assertTrue(code.contains("getPointerOrNull(storage, 32)?.let"), code)
+        assertTrue(code.contains("setPointer(storage, 32, value?.rawPtr)"), code)
+    }
 }

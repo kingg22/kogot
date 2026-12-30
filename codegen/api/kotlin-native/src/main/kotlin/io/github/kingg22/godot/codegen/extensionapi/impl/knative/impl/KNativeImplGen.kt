@@ -15,6 +15,9 @@ class KNativeImplGen {
         /** Raw C pointer — maps to COpaquePointer */
         data object OpaquePointer : FieldKind
 
+        /** `Object*` — a borrowed engine object, exposed as its wrapper or `null`. */
+        data object ObjectPointer : FieldKind
+
         /**
          * Godot builtin class (RID, Vector2, Color, …).
          * [sizeBytes] is the builtin's physical size from extension_api.json.
@@ -72,6 +75,18 @@ class KNativeImplGen {
                     "return %M(storage, %L)",
                     implPackageRegistry.memberNameForOrDefault("getPointer"),
                     offsetBytes,
+                )
+                .build()
+
+        // ── engine object — the canonical wrapper of the pointer ──────
+        FieldKind.ObjectPointer ->
+            FunSpec
+                .getterBuilder()
+                .addStatement(
+                    "return %M(storage, %L)?.let { %M(it) }",
+                    implPackageRegistry.memberNameForOrDefault("getPointerOrNull"),
+                    offsetBytes,
+                    implPackageRegistry.memberNameForOrDefault("wrapperOf"),
                 )
                 .build()
 
@@ -163,6 +178,17 @@ class KNativeImplGen {
                 .addParameter("value", publicType)
                 .addStatement(
                     "%M(storage, %L, value)",
+                    implPackageRegistry.memberNameForOrDefault("setPointer"),
+                    offsetBytes,
+                )
+                .build()
+
+        FieldKind.ObjectPointer ->
+            FunSpec
+                .setterBuilder()
+                .addParameter("value", publicType)
+                .addStatement(
+                    "%M(storage, %L, value?.rawPtr)",
                     implPackageRegistry.memberNameForOrDefault("setPointer"),
                     offsetBytes,
                 )
