@@ -3,6 +3,7 @@ package io.github.kingg22.godot.internal.binding
 import io.github.kingg22.godot.internal.ffi.GDExtensionClassLibraryPtr
 import io.github.kingg22.godot.internal.ffi.GDExtensionInterfaceGetProcAddress
 
+@InternalBinding
 public class BindingProcAddressHolder private constructor(
     public val getProcAddress: GDExtensionInterfaceGetProcAddress,
     public val library: GDExtensionClassLibraryPtr,

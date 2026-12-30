@@ -33,19 +33,24 @@ public inline fun Boolean.toGdBool(): GDExtensionBool = if (this) 1u else 0u
 public inline fun GDExtensionBool.toBoolean(): Boolean = this != 0u.toUByte()
 
 @ApiStatus.Internal
+@InternalBinding
 public inline fun MemScope.allocGdBool(): CPointer<GDExtensionBoolVar> = alloc<GDExtensionBoolVar>().ptr
 
 @ApiStatus.Internal
+@InternalBinding
 public inline fun MemScope.allocGdBool(value: Boolean): CPointer<GDExtensionBoolVar> =
     alloc<GDExtensionBoolVar> { this.value = value.toGdBool() }.ptr
 
 @ApiStatus.Internal
+@InternalBinding
 public inline fun CPointer<GDExtensionBoolVar>.readGdBool(): Boolean = pointed.value.toBoolean()
 
 @ApiStatus.Internal
+@InternalBinding
 public inline fun MemScope.allocCallError(): CPointer<GDExtensionCallError> = alloc<GDExtensionCallError>().ptr
 
 @ApiStatus.Internal
+@InternalBinding
 public inline fun CPointer<GDExtensionCallError>.readCallErrorInfo(): BindingCallErrorInfo =
     pointed.toBindingCallErrorInfo()
 
@@ -72,15 +77,18 @@ internal inline fun <T : CPointer<*>> MemScope.allocPtrArrayImpl(
 }
 
 @ApiStatus.Internal
+@InternalBinding
 public fun MemScope.allocConstTypePtrArray(
     vararg values: GDExtensionConstTypePtr?,
 ): CArrayPointer<GDExtensionConstTypePtrVar>? = allocPtrArrayImpl(values)
 
 @ApiStatus.Internal
+@InternalBinding
 public fun MemScope.allocTypePtrArray(vararg values: GDExtensionTypePtr?): CArrayPointer<GDExtensionTypePtrVar>? =
     allocPtrArrayImpl(values)
 
 @ApiStatus.Internal
+@InternalBinding
 public fun MemScope.allocConstVariantPtrArray(
     vararg values: GDExtensionConstVariantPtr?,
 ): CArrayPointer<GDExtensionConstVariantPtrVar>? = allocPtrArrayImpl(values)

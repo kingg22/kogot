@@ -23,6 +23,7 @@ kotlin {
         optIn.addAll(
             "kotlinx.cinterop.ExperimentalForeignApi",
             "kotlin.experimental.ExperimentalNativeApi",
+            "io.github.kingg22.godot.internal.binding.InternalBinding",
         )
     }
 
