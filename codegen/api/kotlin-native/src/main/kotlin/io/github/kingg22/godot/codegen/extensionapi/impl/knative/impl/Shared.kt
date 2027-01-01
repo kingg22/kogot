@@ -403,6 +403,14 @@ fun buildReturnRead(
         ctx.isEngineClass(returnType) -> {
             val adopt = adoptRefCounted && ctx.isRefCounted(returnType)
             val resolve = implPackageRegistry.memberNameForOrDefault(if (adopt) "adoptedWrapperOf" else "wrapperOf")
+            if (kotlinType.isNullable) {
+                return CodeBlock.ofStatement(
+                    "$preAppendReturn%L?.let·{·%M(it)·as·%T·}",
+                    rawValue,
+                    resolve,
+                    kotlinType.copy(nullable = false),
+                )
+            }
             CodeBlock
                 .builder()
                 .addStatement("$preAppendReturn%M(", resolve)

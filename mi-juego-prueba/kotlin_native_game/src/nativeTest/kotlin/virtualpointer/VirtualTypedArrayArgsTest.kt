@@ -20,7 +20,7 @@ import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Records the fonts that the engine hands to the virtuals taking a `typedarray::RID`. */
@@ -54,11 +54,12 @@ class RecordingTextServer : TextServerExtension() {
     }
 }
 
-/** Records what the engine asks about an unknown JSON pointer, and declines it. */
+/** Records what the engine asks about an unknown JSON pointer, and answers with [answer]. */
 @Godot
 class RecordingGltfExtension : GLTFDocumentExtension() {
     var firstSegment: String? = null
     var partialPathCount = -1
+    var answer: GLTFObjectModelProperty? = null
 
     override fun _importObjectModelProperty(
         state: GLTFState?,
@@ -67,7 +68,7 @@ class RecordingGltfExtension : GLTFDocumentExtension() {
     ): GLTFObjectModelProperty? {
         firstSegment = splitJsonPointer[0]
         partialPathCount = partialPaths.size
-        return null
+        return answer
     }
 }
 
@@ -94,15 +95,31 @@ class VirtualTypedArrayArgsTest {
         val extension = instantiate<RecordingGltfExtension>()
         GLTFDocument.registerGltfDocumentExtension(extension)
         try {
-            // Every extension declines, so the engine returns no property, which the generated method rejects.
-            assertFailsWith<IllegalArgumentException> {
-                GLTFDocument.importObjectModelProperty(GLTFState(), "/kogot/0/value").hasNodePaths()
-            }
+            // Every extension declines, so the engine returns no property.
+            assertNull(GLTFDocument.importObjectModelProperty(GLTFState(), "/kogot/0/value"))
         } finally {
             GLTFDocument.unregisterGltfDocumentExtension(extension)
         }
 
         assertEquals("kogot", extension.firstSegment)
         assertEquals(0, extension.partialPathCount)
+    }
+
+    // The engine returns the object to Kotlin, so there are two owners: the override's and the caller's.
+    @Test
+    fun theEngineTakesItsOwnReferenceOnAnObjectReturnedByAnOverride() {
+        val extension = instantiate<RecordingGltfExtension>()
+        val property = GLTFObjectModelProperty()
+        NodePath("a").use { property.appendNodePath(it) }
+        extension.answer = property
+        GLTFDocument.registerGltfDocumentExtension(extension)
+        try {
+            val returned = GLTFDocument.importObjectModelProperty(GLTFState(), "/kogot/0/value")
+
+            assertEquals(property.getInstanceId(), returned?.getInstanceId())
+            assertEquals(2, property.getReferenceCount())
+        } finally {
+            GLTFDocument.unregisterGltfDocumentExtension(extension)
+        }
     }
 }

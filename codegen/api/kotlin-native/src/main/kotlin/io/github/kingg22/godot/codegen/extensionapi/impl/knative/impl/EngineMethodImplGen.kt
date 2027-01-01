@@ -15,6 +15,7 @@ import com.squareup.kotlinpoet.buildCodeBlock
 import com.squareup.kotlinpoet.withIndent
 import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.TypeResolver
+import io.github.kingg22.godot.codegen.extensionapi.impl.knative.generators.NULLABLE_RETURNS
 import io.github.kingg22.godot.codegen.impl.buildLazyBlock
 import io.github.kingg22.godot.codegen.impl.ofStatement
 import io.github.kingg22.godot.codegen.impl.safeIdentifier
@@ -189,6 +190,7 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
         val rv = method.returnValue
         val returnType = rv?.type?.takeIf { it != "void" }
         val resolvedReturn = returnType?.let { typeResolver.resolve(rv) }
+            ?.let { if ("$className.${method.name}" in NULLABLE_RETURNS) it.copy(nullable = true) else it }
 
         val kind = when {
             returnType == null || resolvedReturn == null -> ReturnKind.VOID

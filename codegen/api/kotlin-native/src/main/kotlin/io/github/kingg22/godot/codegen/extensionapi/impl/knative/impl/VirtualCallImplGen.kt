@@ -338,6 +338,13 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
             // access, or a genuinely-null override return would NPE inside the trampoline instead of
             // correctly reporting "no value" back to Godot. Mirrors appendArgRead's `?.let { }` null
             // safety on the read side of this same trampoline.
+            // The slot of a `RefCounted` is a `Ref<T>`, which has to take a reference of its own: writing the
+            // pointer alone leaves the engine with none, and the object is freed while it still holds it.
+            ctx.isRefCounted(returnType) -> addStatement(
+                "%T.setObjectRaw(ret, result?.rawPtr)",
+                implPackageRegistry.classNameForOrDefault("ReferenceBinding"),
+            )
+
             ctx.isEngineClass(returnType) -> addStatement(
                 "ret?.%M<%T>()?.%M?.%M = result?.rawPtr",
                 cinteropReinterpret,

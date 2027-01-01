@@ -39,6 +39,11 @@ private val ARRAY_ARGUMENTS = setOf(
     "ScriptLanguageExtension._profiling_get_frame_data#info_array",
 )
 
+/** Engine methods that can return no object: the JSON says nothing about it, so each one was seen to do it. */
+internal val NULLABLE_RETURNS = setOf(
+    "GLTFDocument.import_object_model_property",
+)
+
 private val ARRAY_RETURNS = setOf(
     "TextServerExtension._shaped_text_get_glyphs",
     "TextServerExtension._shaped_text_sort_logical",
@@ -139,6 +144,8 @@ class NativeMethodGenerator(
 
             val returnTypeSpec = if ("$className.${method.name}" in ARRAY_RETURNS) {
                 rawReturnTypeSpec.asNativeArray()
+            } else if ("$className.${method.name}" in NULLABLE_RETURNS) {
+                rawReturnTypeSpec.copy(nullable = true)
             } else if (forceNullableEngineReturn &&
                 originalType != null &&
                 (context.isEngineClass(originalType) || context.isSingleton(originalType))
