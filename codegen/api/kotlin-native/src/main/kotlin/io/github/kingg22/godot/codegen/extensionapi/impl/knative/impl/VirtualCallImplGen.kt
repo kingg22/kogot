@@ -58,7 +58,9 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
             arg.type.startsWith("bitfield::") ||
             ctx.isEngineClass(arg.type) ||
             ctx.isSingleton(arg.type) ||
-            ctx.isBuiltin(arg.type)
+            ctx.isBuiltin(arg.type) ||
+            // At the ABI a typed array is an `Array`: the slot is read like one, with the codec of its element.
+            arg.type.startsWith("typedarray::")
     }
 
     context(ctx: Context)
@@ -276,7 +278,8 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
                 cinteropReinterpret,
             )
 
-            ctx.isBuiltin(arg.type) -> addStatement("val %N = %T(%L)", varName, kotlinType, rawArg)
+            ctx.isBuiltin(arg.type) || arg.type.startsWith("typedarray::") ->
+                addStatement("val %N = %T(%L)", varName, kotlinType, rawArg)
 
             else -> error("Unsupported virtual call argument type: ${arg.type} (resolved: $kotlinType)")
         }
