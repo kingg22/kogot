@@ -17,11 +17,11 @@ import io.github.kingg22.godot.codegen.models.extensioninterface.GDExtensionInte
 import io.github.kingg22.godot.codegen.types.BYTE_VAR
 import io.github.kingg22.godot.codegen.types.COPAQUE_POINTER
 import io.github.kingg22.godot.codegen.types.C_POINTER
-import io.github.kingg22.godot.codegen.types.C_STRUCT_VAR
-import io.github.kingg22.godot.codegen.types.C_STRUCT_VAR_TYPE
-import io.github.kingg22.godot.codegen.types.INTERPRET_C_POINTER
-import io.github.kingg22.godot.codegen.types.K_SUPPRESS
-import io.github.kingg22.godot.codegen.types.NATIVE_TYPE
+import io.github.kingg22.godot.codegen.types.NATIVE_ARRAY_CLASS
+import io.github.kingg22.godot.codegen.types.NATIVE_ELEMENT_POINTER
+import io.github.kingg22.godot.codegen.types.NATIVE_POINTER_CLASS
+import io.github.kingg22.godot.codegen.types.NATIVE_STRUCT
+import io.github.kingg22.godot.codegen.types.NATIVE_STRUCT_TYPE
 import io.github.kingg22.godot.codegen.utils.error
 import io.github.kingg22.godot.codegen.utils.logger
 
@@ -33,124 +33,93 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
     private data class StructLayout(val size: Int, val align: Int, val fields: List<FieldLayout>)
 
     context(context: Context, _: GDExtensionInterface?)
-    fun generateFile(ns: ResolvedNativeStructure): FileSpec? {
-        val spec = generateSpec(ns) ?: return null
-        return createFile(spec, spec.name!!, context.packageForOrDefault(spec.name!!))
+    fun generateFile(ns: ResolvedNativeStructure): FileSpec {
+        val spec = generateSpec(ns)
+        val packageName = context.packageForOrDefault(spec.name!!)
+        return createFile(spec, spec.name!!, packageName) {
+            val struct = ClassName(packageName, spec.name!!)
+            addProperty(pointedProperty(ns, struct))
+            addFunction(getOperator(ns, struct))
+        }
     }
 
-    context(_: Context, _: GDExtensionInterface?)
-    fun generateSpec(ns: ResolvedNativeStructure): TypeSpec? {
-        val fields = ns.fields
-
-        // ObjectID is passed by value, so cinterop declares it (extension_api_native.h). The others are wrappers,
-        // which can be what a NativePointer points at.
-        if (ns.name == "ObjectID") return null
-        return generateOpaqueWrapper(ns, fields)
-    }
-
-    // ESTRATEGIA 2: Wrapper Opaco (para estructuras con tipos de API)
+    /**
+     * A value class over the address of the structure: a view of memory, with the size of the structure in its
+     * companion, which is what the generic functions of `NativeStruct.kt` work with.
+     */
     context(context: Context, _: GDExtensionInterface?)
-    private fun generateOpaqueWrapper(ns: ResolvedNativeStructure, fields: List<NativeStructureField>): TypeSpec {
+    fun generateSpec(ns: ResolvedNativeStructure): TypeSpec {
+        val fields = ns.fields
         val className = sanitizeTypeName(ns.name.renameGodotClass())
+        val struct = ClassName(context.packageForOrDefault(className), className)
         val layout = calculateStructLayout(context, ns.name, fields)
+        val pointerType = NATIVE_POINTER_CLASS.parameterizedBy(struct)
 
         return TypeSpec
             .classBuilder(className)
+            .addModifiers(KModifier.VALUE)
             .experimentalApiAnnotation(ns.name)
-            .addKdoc(
-                "Native structure wrapper\n\nThis structure contains references to generated API types.",
-            )
+            .addKdoc("View of the native structure `%L`: it reads and writes the memory [pointer] points at.", ns.name)
             .primaryConstructor(
                 FunSpec
                     .constructorBuilder()
-                    .addModifiers(KModifier.INTERNAL)
-                    .addParameter("handle", COPAQUE_POINTER)
+                    .addParameter("pointer", pointerType)
                     .build(),
             )
-            .superclass(C_STRUCT_VAR)
-            .addSuperinterface(NATIVE_TYPE)
-            .addSuperclassConstructorParameter("handle.rawValue")
+            .addSuperinterface(NATIVE_STRUCT)
             .addProperty(
                 PropertySpec
-                    .builder("storage", C_POINTER.parameterizedBy(BYTE_VAR), KModifier.PRIVATE)
+                    .builder("pointer", pointerType, KModifier.OVERRIDE)
+                    .initializer("pointer")
+                    .build(),
+            )
+            .addProperty(
+                PropertySpec
+                    .builder("sizeBytes", INT, KModifier.OVERRIDE)
+                    .getter(FunSpec.getterBuilder().addStatement("return Companion.sizeBytes").build())
+                    .build(),
+            )
+            .addProperty(
+                PropertySpec
+                    .builder("storage", C_POINTER.parameterizedBy(BYTE_VAR), KModifier.INTERNAL)
+                    .addAnnotation(ClassName("kotlin", "PublishedApi"))
                     .getter(
                         FunSpec
                             .getterBuilder()
+                            .addModifiers(KModifier.INLINE)
                             .addStatement(
-                                "return %M(rawPtr) ?: error(%S)",
-                                INTERPRET_C_POINTER,
-                                "Null raw pointer for native struct storage",
+                                "return %M(pointer.address)",
+                                bodyImpl.runtimeMember("bytesAt"),
                             )
                             .build(),
                     )
                     .build(),
             )
-            .addProperties(
-                fields.map { field ->
-                    // These are C declarations: `int` and `float` are 4 bytes here, not Godot's 8 byte int and float.
-                    val type = when (field.type) {
-                        "int" -> INT
-                        "float" -> FLOAT
-                        else -> typeResolver.resolve(field.type)
-                    }
-                    val resolvedType = if (field.arraySize != null) {
-                        context.classNameForOrDefault("Array", typedClass = true).parameterizedBy(type)
-                    } else {
-                        type
-                    }
-                    val fieldLayout = layout.fields.first { it.name == field.name }
-
-                    val kind = classifyField(field, resolvedType, fieldLayout.size)
-
-                    // ── signatures (property type visible to users) ───────────
-                    val publicType = fieldPublicType(kind, resolvedType)
-
-                    // ── bodies ────────────────────────────────────────────────
-                    val getter = bodyImpl.generateOffsetGetter(kind, publicType, fieldLayout.offset)
-                    val setter = bodyImpl.generateOffsetSetter(kind, publicType, fieldLayout.offset)
-
-                    val kotlinName = safeIdentifier(field.name)
-
-                    PropertySpec
-                        .builder(kotlinName, publicType)
-                        .mutable(true)
-                        .getter(getter)
-                        .setter(setter)
-                        .apply {
-                            if (kotlinName != field.name) addKdoc("Original name: `%S`", field.name)
-
-                            if (field.arraySize != null) {
-                                addKdoc("\n\nArray size: %L, type: `%T`", field.arraySize!!, type)
-                            } else {
-                                addKdoc("\n\nOriginal type: `%S`", field.type)
-                            }
-
-                            addKdoc(
-                                "\n\nLayout: offset=%L, size=%L, align=%L",
-                                fieldLayout.offset,
-                                fieldLayout.size,
-                                fieldLayout.align,
-                            )
-
-                            if (field.defaultValue != null) {
-                                addKdoc("\n\nDefault value: `%L`", field.defaultValue!!)
-                            }
-                        }
-                        .build()
-                },
-            )
+            .addProperties(fields.map { field -> generateField(field, layout) })
             .addType(
                 TypeSpec
                     .companionObjectBuilder()
-                    .superclass(C_STRUCT_VAR_TYPE)
-                    .addSuperclassConstructorParameter("size = %L, align = %L", layout.size, layout.align)
-                    // CStructVar.Type is deprecated (ERROR since Kotlin 2.5) but still required: sizeOf<T>() and
-                    // alignOf<T>() read it through the companion, and cinterop itself still emits it this way.
-                    .addAnnotation(
-                        AnnotationSpec
-                            .builder(K_SUPPRESS)
-                            .addMember("%S", "DEPRECATION")
-                            .addMember("%S", "DEPRECATION_ERROR")
+                    .addSuperinterface(NATIVE_STRUCT_TYPE.parameterizedBy(struct))
+                    // A constant for the generated accessors: reading it through the interface costs a call.
+                    .addProperty(
+                        PropertySpec
+                            .builder("SIZE_BYTES", INT, KModifier.CONST)
+                            .initializer("%L", layout.size)
+                            .build(),
+                    )
+                    .addProperty(
+                        PropertySpec
+                            .builder("sizeBytes", INT, KModifier.OVERRIDE)
+                            .getter(FunSpec.getterBuilder().addStatement("return SIZE_BYTES").build())
+                            .build(),
+                    )
+                    .addFunction(
+                        FunSpec
+                            .builder("wrap")
+                            .addModifiers(KModifier.OVERRIDE)
+                            .addParameter("pointer", pointerType)
+                            .returns(struct)
+                            .addStatement("return %T(pointer)", struct)
                             .build(),
                     )
                     .build(),
@@ -158,7 +127,86 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
             .build()
     }
 
+    /** `pointer.pointed`, as for a cinterop pointer. */
+    context(_: Context)
+    private fun pointedProperty(ns: ResolvedNativeStructure, struct: ClassName): PropertySpec = PropertySpec
+        .builder("pointed", struct)
+        .receiver(NATIVE_POINTER_CLASS.parameterizedBy(struct))
+        .experimentalApiAnnotation(ns.name)
+        .addKdoc("The structure this points at. A NULL pointer throws.")
+        .getter(
+            FunSpec
+                .getterBuilder()
+                .addModifiers(KModifier.INLINE)
+                .addStatement("return %T(%M(0, %T.SIZE_BYTES))", struct, NATIVE_ELEMENT_POINTER, struct)
+                .build(),
+        )
+        .build()
+
+    /** `array[index]`. It builds the value class directly, so it does not allocate as `NativeStructType.at` may. */
+    context(_: Context)
+    private fun getOperator(ns: ResolvedNativeStructure, struct: ClassName): FunSpec = FunSpec
+        .builder("get")
+        .addModifiers(KModifier.INLINE, KModifier.OPERATOR)
+        .receiver(NATIVE_POINTER_CLASS.parameterizedBy(struct))
+        .addParameter("index", INT)
+        .returns(struct)
+        .experimentalApiAnnotation(ns.name)
+        .addKdoc("The structure [index] of the array this points at. As in C, nothing checks the bounds.")
+        .addStatement("return %T(%M(index, %T.SIZE_BYTES))", struct, NATIVE_ELEMENT_POINTER, struct)
+        .build()
+
+    context(context: Context, _: GDExtensionInterface?)
+    private fun generateField(field: NativeStructureField, layout: StructLayout): PropertySpec {
+        // These are C declarations: `int` and `float` are 4 bytes here, not Godot's 8 byte int and float.
+        val type = when (field.type) {
+            "int" -> INT
+            "float" -> FLOAT
+            else -> typeResolver.resolve(field.type)
+        }
+        val resolvedType = if (field.arraySize != null) NATIVE_ARRAY_CLASS.parameterizedBy(type) else type
+        val fieldLayout = layout.fields.first { it.name == field.name }
+
+        val kind = classifyField(field, resolvedType, fieldLayout.size)
+        val publicType = fieldPublicType(kind, resolvedType)
+        val kotlinName = safeIdentifier(field.name)
+
+        return PropertySpec
+            .builder(kotlinName, publicType)
+            .getter(bodyImpl.generateOffsetGetter(kind, publicType, fieldLayout.offset).inlinedFor(kind))
+            .apply {
+                // An array is part of the structure: its elements are written, it is not replaced.
+                if (kind !is FieldKind.StructArray) {
+                    mutable(true)
+                    setter(bodyImpl.generateOffsetSetter(kind, publicType, fieldLayout.offset).inlinedFor(kind))
+                }
+                if (kotlinName != field.name) addKdoc("Original name: `%S`", field.name)
+
+                if (field.arraySize != null) {
+                    addKdoc("\n\nArray size: %L, type: `%T`", field.arraySize!!, type)
+                } else {
+                    addKdoc("\n\nOriginal type: `%S`", field.type)
+                }
+
+                addKdoc(
+                    "\n\nLayout: offset=%L, size=%L, align=%L",
+                    fieldLayout.offset,
+                    fieldLayout.size,
+                    fieldLayout.align,
+                )
+
+                if (field.defaultValue != null) {
+                    addKdoc("\n\nDefault value: `%L`", field.defaultValue!!)
+                }
+            }
+            .build()
+    }
+
     // HELPERS
+    // Only a primitive accessor can be inline: the others call functions that are not public.
+    private fun FunSpec.inlinedFor(kind: FieldKind): FunSpec =
+        if (kind is FieldKind.Primitive) toBuilder().addModifiers(KModifier.INLINE).build() else this
+
     context(ctx: Context, extensionInterface: GDExtensionInterface?)
     private fun isKnownNativeType(type: String): Boolean {
         // Tipos que sabemos que son seguros para CStructVar
@@ -171,6 +219,12 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
     context(context: Context, _: GDExtensionInterface?)
     private fun classifyField(field: NativeStructureField, resolvedType: TypeName, fieldSizeBytes: Int): FieldKind {
         val clean = field.type.removePrefix("const ").trim()
+
+        if (field.arraySize != null) {
+            if (clean in context.nativeStructureTypes) return FieldKind.StructArray(resolvedType)
+            logger.error { "Unsupported array of '$clean' in ${field.name}" }
+            return FieldKind.Unimplemented
+        }
 
         if (clean.replace(" ", "") == "Object*") return FieldKind.ObjectPointer
 
@@ -193,7 +247,7 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
         if (resolvedType in primitiveKotlinTypes) return FieldKind.Primitive(resolvedType)
 
         // Godot builtin class — has a known layout size in extension_api.json
-        if (context.isBuiltin(clean) || field.arraySize != null) {
+        if (context.isBuiltin(clean)) {
             return FieldKind.Builtin(kotlinType = resolvedType, sizeBytes = fieldSizeBytes)
         }
 
@@ -294,6 +348,7 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
         is FieldKind.ObjectPointer -> context.classNameForOrDefault("GodotObject").copy(nullable = true)
         is FieldKind.Builtin -> kind.kotlinType
         is FieldKind.NativeStruct -> kind.kotlinType
+        is FieldKind.StructArray -> kind.arrayType
         is FieldKind.GodotEnumKind -> kind.kotlinType
         is FieldKind.BitfieldKind -> kind.maskType
         FieldKind.Unimplemented -> fallback

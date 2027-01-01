@@ -3,6 +3,7 @@
 package io.github.kingg22.godot.test.virtualpointer
 
 import io.github.kingg22.godot.api.ExperimentalGodotKotlin
+import io.github.kingg22.godot.api.NativeArray
 import io.github.kingg22.godot.api.NativePointer
 import io.github.kingg22.godot.api.annotations.Godot
 import io.github.kingg22.godot.api.builtin.Rid
@@ -15,11 +16,11 @@ import io.github.kingg22.godot.api.core.node.Node3D
 import io.github.kingg22.godot.api.core.refcounted.AudioStreamPlayback
 import io.github.kingg22.godot.api.core.refcounted.PhysicsRayQueryParameters3D
 import io.github.kingg22.godot.api.core.refcounted.PhysicsShapeQueryParameters3D
-import io.github.kingg22.godot.api.get
 import io.github.kingg22.godot.api.native.AudioFrame
 import io.github.kingg22.godot.api.native.PhysicsServer3DExtensionRayResult
 import io.github.kingg22.godot.api.native.PhysicsServer3DExtensionShapeResult
-import io.github.kingg22.godot.api.pointed
+import io.github.kingg22.godot.api.native.get
+import io.github.kingg22.godot.api.native.pointed
 import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
@@ -29,7 +30,7 @@ import kotlin.test.assertTrue
 /** Writes a ramp into the audio buffer of the engine. */
 @Godot
 class RampPlayback : AudioStreamPlayback() {
-    override fun _mix(buffer: NativePointer<AudioFrame>, rateScale: Float, frames: Int): Int {
+    override fun _mix(buffer: NativeArray<AudioFrame>, rateScale: Float, frames: Int): Int {
         for (i in 0 until frames) {
             val frame = buffer[i]
             frame.left = i.toFloat()
@@ -72,7 +73,7 @@ class FixedSpaceState : PhysicsDirectSpaceState3DExtension() {
         collisionMask: UInt,
         collideWithBodies: Boolean,
         collideWithAreas: Boolean,
-        rResultCount: NativePointer<PhysicsServer3DExtensionShapeResult>,
+        rResultCount: NativeArray<PhysicsServer3DExtensionShapeResult>,
         maxResults: Int,
     ): Int {
         for (i in 0 until maxResults) {

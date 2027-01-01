@@ -17,6 +17,12 @@ import platform.posix.memcpy
 @InternalBinding
 public inline fun CPointer<ByteVar>.at(offsetBytes: Int): CPointer<ByteVar> = requireNotNull(this + offsetBytes)
 
+/** The memory at [address], which must not be NULL. */
+@ApiStatus.Internal
+@InternalBinding
+public inline fun bytesAt(address: Long): CPointer<ByteVar> =
+    checkNotNull(interpretCPointer<ByteVar>(nativeNullPtr + address)) { "NULL NativePointer" }
+
 @ApiStatus.Internal
 @InternalBinding
 public inline fun getBoolean(base: CPointer<ByteVar>, offsetBytes: Int): Boolean =

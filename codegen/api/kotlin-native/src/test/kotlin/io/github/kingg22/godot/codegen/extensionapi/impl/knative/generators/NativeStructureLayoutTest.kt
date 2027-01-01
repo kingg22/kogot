@@ -22,21 +22,21 @@ import org.junit.jupiter.api.Test
 class NativeStructureLayoutTest {
     /** Expected `size`, `align` and field offsets of each structure in a `float_64` build. */
     private val expected = mapOf(
-        "CaretInfo" to Layout(40, 4, 0, 16, 32, 36),
-        "Glyph" to Layout(40, 8, 0, 4, 8, 9, 10, 12, 16, 20, 24, 32, 36),
-        "PhysicsServer2DExtensionMotionResult" to Layout(80, 8, 0, 8, 16, 24, 32, 40, 44, 48, 52, 56, 64, 72),
-        "PhysicsServer2DExtensionRayResult" to Layout(48, 8, 0, 8, 16, 24, 32, 40),
-        "PhysicsServer2DExtensionShapeRestInfo" to Layout(48, 8, 0, 8, 16, 24, 32, 36),
-        "PhysicsServer2DExtensionShapeResult" to Layout(32, 8, 0, 8, 16, 24),
-        "PhysicsServer3DExtensionMotionCollision" to Layout(80, 8, 0, 12, 24, 36, 48, 52, 56, 64, 72),
-        "PhysicsServer3DExtensionMotionResult" to Layout(2608, 8, 0, 12, 24, 28, 32, 40, 2600),
-        "PhysicsServer3DExtensionRayResult" to Layout(56, 8, 0, 12, 24, 32, 40, 48, 52),
-        "PhysicsServer3DExtensionShapeRestInfo" to Layout(56, 8, 0, 12, 24, 32, 40, 44),
-        "PhysicsServer3DExtensionShapeResult" to Layout(32, 8, 0, 8, 16, 24),
-        "ScriptLanguageExtensionProfilingInfo" to Layout(32, 8, 0, 8, 16, 24),
+        "CaretInfo" to Layout(40, 0, 16, 32, 36),
+        "Glyph" to Layout(40, 0, 4, 8, 9, 10, 12, 16, 20, 24, 32, 36),
+        "PhysicsServer2DExtensionMotionResult" to Layout(80, 0, 8, 16, 24, 32, 40, 44, 48, 52, 56, 64, 72),
+        "PhysicsServer2DExtensionRayResult" to Layout(48, 0, 8, 16, 24, 32, 40),
+        "PhysicsServer2DExtensionShapeRestInfo" to Layout(48, 0, 8, 16, 24, 32, 36),
+        "PhysicsServer2DExtensionShapeResult" to Layout(32, 0, 8, 16, 24),
+        "PhysicsServer3DExtensionMotionCollision" to Layout(80, 0, 12, 24, 36, 48, 52, 56, 64, 72),
+        "PhysicsServer3DExtensionMotionResult" to Layout(2608, 0, 12, 24, 28, 32, 40, 2600),
+        "PhysicsServer3DExtensionRayResult" to Layout(56, 0, 12, 24, 32, 40, 48, 52),
+        "PhysicsServer3DExtensionShapeRestInfo" to Layout(56, 0, 12, 24, 32, 40, 44),
+        "PhysicsServer3DExtensionShapeResult" to Layout(32, 0, 8, 16, 24),
+        "ScriptLanguageExtensionProfilingInfo" to Layout(32, 0, 8, 16, 24),
     )
 
-    private class Layout(val size: Int, val align: Int, vararg val offsets: Int)
+    private class Layout(val size: Int, vararg val offsets: Int)
 
     private val generated: Map<String, TypeSpec> by lazy {
         val gdInterface = loadExtensionInterface()
@@ -57,7 +57,7 @@ class NativeStructureLayoutTest {
     }
 
     @Test
-    fun `every structure has the size, alignment and offsets of the engine struct`() {
+    fun `every structure has the size and offsets of the engine struct`() {
         assertEquals(expected.keys, generated.keys)
 
         val wrong = expected.mapNotNull { (name, layout) ->
@@ -65,10 +65,10 @@ class NativeStructureLayoutTest {
 
             // KotlinPoet writes big numbers with `_` separators.
             fun numbers(regex: String) = Regex(regex).findAll(code).map { it.groupValues[1].replace("_", "").toInt() }
-            val actual = numbers("""size = ([\d_]+)""").first() to numbers("""align = ([\d_]+)\)""").first()
+            val actual = numbers("""SIZE_BYTES: kotlin\.Int = ([\d_]+)""").first()
             val offsets = numbers("""offset=([\d_]+)""").toList()
-            "$name: size/align=$actual offsets=$offsets"
-                .takeIf { actual != layout.size to layout.align || offsets != layout.offsets.toList() }
+            "$name: size=$actual offsets=$offsets"
+                .takeIf { actual != layout.size || offsets != layout.offsets.toList() }
         }
 
         assertEquals(emptyList<String>(), wrong)
@@ -76,15 +76,18 @@ class NativeStructureLayoutTest {
 
     @Test
     fun `every getter and setter reads and writes at the offset of its field`() {
-        // A primitive is accessed as `(storage, offset)`, a value builtin through `storage.plus(offset)`.
-        val storageOffset = Regex("""storage(?:,|\.(?:kotlinx\.cinterop\.)?plus\()\s*([\d_]+)""")
+        // A primitive is accessed as `(storage, offset)`, a value builtin through `storage.plus(offset)`, and a
+        // structure inside the structure as `pointer.address + offset`.
+        val storageOffset =
+            Regex("""(?:storage(?:,|\.(?:kotlinx\.cinterop\.)?plus\()|pointer\.address \+)\s*([\d_]+)""")
 
         val wrong = expected.flatMap { (name, layout) ->
-            val fields = generated.getValue(name).propertySpecs.filter { it.name != "storage" }
+            val own = setOf("pointer", "sizeBytes", "storage")
+            val fields = generated.getValue(name).propertySpecs.filter { it.name !in own }
             assertEquals(layout.offsets.size, fields.size, name)
 
             fields.zip(layout.offsets.asList()).flatMap { (field, offset) ->
-                listOf("get" to field.getter, "set" to field.setter).mapNotNull { (kind, accessor) ->
+                listOfNotNull("get" to field.getter, field.setter?.let { "set" to it }).mapNotNull { (kind, accessor) ->
                     val used = storageOffset.findAll(accessor.toString())
                         .map { it.groupValues[1].replace("_", "").toInt() }
                         .toList()
@@ -105,6 +108,27 @@ class NativeStructureLayoutTest {
         assertTrue(ray.contains("getInt(storage, 52)"), ray)
         assertTrue(glyph.contains("getFloat(storage, 12)"), glyph)
         assertTrue(glyph.contains("setFloat(storage, 20, value)"), glyph)
+    }
+
+    @Test
+    fun `a structure field is the memory inside its parent, not a copy of it`() {
+        val colliderId = generated.getValue("PhysicsServer3DExtensionRayResult")
+            .propertySpecs.single { it.name == "colliderId" }
+        val getter = colliderId.getter.toString()
+
+        assertTrue(getter.contains("pointer.address + 32"), getter)
+    }
+
+    @Test
+    fun `an inline array of structures is a pointer to its first element`() {
+        val collisions = generated.getValue("PhysicsServer3DExtensionMotionResult")
+            .propertySpecs.single { it.name == "collisions" }
+
+        assertEquals(
+            "io.github.kingg22.godot.api.NativeArray<test.PhysicsServer3DExtensionMotionCollision>",
+            collisions.type.toString(),
+        )
+        assertTrue(!collisions.mutable, "the array cannot be replaced, only its elements")
     }
 
     @Test

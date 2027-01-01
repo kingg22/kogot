@@ -14,6 +14,15 @@ val NATIVE_TYPE = ClassName("io.github.kingg22.godot.api", "NativeType")
 
 val NATIVE_POINTER_CLASS = ClassName("io.github.kingg22.godot.api", "NativePointer")
 
+/** `typealias NativeArray<T> = NativePointer<T>`, for the declarations that mean an array. */
+val NATIVE_ARRAY_CLASS = ClassName("io.github.kingg22.godot.api", "NativeArray")
+
+val NATIVE_STRUCT = ClassName("io.github.kingg22.godot.api", "NativeStruct")
+
+val NATIVE_STRUCT_TYPE = ClassName("io.github.kingg22.godot.api", "NativeStructType")
+
+val NATIVE_ELEMENT_POINTER = MemberName("io.github.kingg22.godot.api", "elementPointer", true)
+
 /** The C primitives whose pointers the public API spells as `NativePointer<T>`, by their name in C. */
 val POINTEE_TYPES = mapOf(
     "int" to "Int32",
@@ -28,8 +37,6 @@ val C_POINTER = ClassName("kotlinx.cinterop", "CPointer")
 val C_POINTER_VAR = ClassName("kotlinx.cinterop", "CPointerVar")
 val C_POINTER_VAR_OF = ClassName("kotlinx.cinterop", "CPointerVarOf")
 val C_OPAQUE_POINTER_VAR = ClassName("kotlinx.cinterop", "COpaquePointerVar")
-val C_STRUCT_VAR = ClassName("kotlinx.cinterop", "CStructVar")
-val C_STRUCT_VAR_TYPE = ClassName("kotlinx.cinterop", "CStructVar", "Type")
 val C_ARRAY_POINTER = ClassName("kotlinx.cinterop", "CArrayPointer")
 val C_NATIVE_PTR = ClassName("kotlinx.cinterop", "NativePtr")
 val C_FUNCTION = ClassName("kotlinx.cinterop", "CFunction")

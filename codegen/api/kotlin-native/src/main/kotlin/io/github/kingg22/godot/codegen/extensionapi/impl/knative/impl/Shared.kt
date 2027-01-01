@@ -200,7 +200,7 @@ fun argPointerExpression(
 
         cVarType != null -> CodeBlock.ofStatement("%N.%M,", varName, cinteropPtr)
 
-        ctx.isNativeStructure(arg.type) -> CodeBlock.ofStatement("%N.%M,", name, cinteropPtr)
+        ctx.isNativeStructure(arg.type) -> error("Unsupported native structure by value: $arg")
 
         arg.type.startsWith("enum::") || arg.type.startsWith("bitfield::") ->
             CodeBlock.ofStatement("%N.%M,", varName, cinteropPtr)
@@ -276,8 +276,7 @@ fun buildReturnAlloc(
 
             cVarType != null -> addStatement("val retPtr = %M<%T>()", cinteropAlloc, cVarType)
 
-            ctx.isNativeStructure(returnType) ->
-                addStatement("val retPtr = %M<%T>()", cinteropAlloc, kotlinType)
+            ctx.isNativeStructure(returnType) -> error("Unsupported native structure return by value: $returnType")
 
             returnType.startsWith("enum::") || returnType.startsWith("bitfield::") ->
                 addStatement("val retPtr = %M<%T>()", cinteropAlloc, LONG_VAR)

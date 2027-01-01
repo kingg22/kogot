@@ -5,6 +5,8 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.ParameterSpec
+import com.squareup.kotlinpoet.ParameterizedTypeName
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.UNIT
 import com.squareup.kotlinpoet.buildCodeBlock
@@ -18,9 +20,36 @@ import io.github.kingg22.godot.codegen.models.extensionapi.EngineClass
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodArg
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodDescriptor
 import io.github.kingg22.godot.codegen.models.extensionapi.UtilityFunction
+import io.github.kingg22.godot.codegen.types.NATIVE_ARRAY_CLASS
+import io.github.kingg22.godot.codegen.types.NATIVE_POINTER_CLASS
 import io.github.kingg22.godot.codegen.utils.logger
 import io.github.kingg22.godot.codegen.utils.trace
 import io.github.kingg22.godot.codegen.utils.withExceptionContext
+
+// C declares a pointer to one structure and to an array of them alike, and the JSON does not tell them apart.
+private val ARRAY_ARGUMENTS = setOf(
+    "AudioEffectInstance._process#r_dst_buffer",
+    "AudioStreamPlayback._mix#buffer",
+    "AudioStreamPlaybackResampled._mix_resampled#dst_buffer",
+    "PhysicsDirectSpaceState2DExtension._intersect_point#r_results",
+    "PhysicsDirectSpaceState2DExtension._intersect_shape#r_result",
+    "PhysicsDirectSpaceState3DExtension._intersect_point#r_results",
+    "PhysicsDirectSpaceState3DExtension._intersect_shape#r_result_count",
+    "ScriptLanguageExtension._profiling_get_accumulated_data#info_array",
+    "ScriptLanguageExtension._profiling_get_frame_data#info_array",
+)
+
+private val ARRAY_RETURNS = setOf(
+    "TextServerExtension._shaped_text_get_glyphs",
+    "TextServerExtension._shaped_text_sort_logical",
+    "TextServerExtension._shaped_text_get_ellipsis_glyphs",
+)
+
+/** Spells `NativePointer<T>` as its alias `NativeArray<T>`. */
+private fun TypeName.asNativeArray(): TypeName {
+    check(this is ParameterizedTypeName && rawType == NATIVE_POINTER_CLASS) { "Not a pointer to an array: $this" }
+    return NATIVE_ARRAY_CLASS.parameterizedBy(typeArguments)
+}
 
 /**
  * Shared method/parameter generation logic used by both builtin class
@@ -108,7 +137,9 @@ class NativeMethodGenerator(
                 )
             }
 
-            val returnTypeSpec = if (forceNullableEngineReturn &&
+            val returnTypeSpec = if ("$className.${method.name}" in ARRAY_RETURNS) {
+                rawReturnTypeSpec.asNativeArray()
+            } else if (forceNullableEngineReturn &&
                 originalType != null &&
                 (context.isEngineClass(originalType) || context.isSingleton(originalType))
             ) {
@@ -174,7 +205,8 @@ class NativeMethodGenerator(
                 }
                 val forceNullable = forceNullableEngineArgs &&
                     (context.isEngineClass(arg.type) || context.isSingleton(arg.type))
-                builder.addParameter(buildParameter(arg, forceNullable, useMarker = i in ownedDefaults))
+                val isArray = "$className.$name#${arg.name}" in ARRAY_ARGUMENTS
+                builder.addParameter(buildParameter(arg, forceNullable, useMarker = i in ownedDefaults, isArray))
             }
 
             // Trailing vararg only after all fixed args
@@ -212,11 +244,16 @@ class NativeMethodGenerator(
      *                       virtual method stubs.
      */
     context(context: Context)
-    fun buildParameter(arg: MethodArg, forceNullable: Boolean = false, useMarker: Boolean = false): ParameterSpec {
+    fun buildParameter(
+        arg: MethodArg,
+        forceNullable: Boolean = false,
+        useMarker: Boolean = false,
+        isArray: Boolean = false,
+    ): ParameterSpec {
         withExceptionContext({
             "Generating parameter '${arg.name}': ${arg.type} (${arg.meta})} = ${arg.defaultValue ?: "--"}"
         }) {
-            val rawType = typeResolver.resolve(arg)
+            val rawType = typeResolver.resolve(arg).let { if (isArray) it.asNativeArray() else it }
             val type = if (arg.isNullable || forceNullable) rawType.copy(nullable = true) else rawType
             val kotlinName = safeIdentifier(arg.name)
             val paramBuilder = ParameterSpec.builder(kotlinName, type)

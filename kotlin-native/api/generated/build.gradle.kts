@@ -2,7 +2,6 @@ import io.github.kingg22.buildlogic.godot.conventions.CodegenBackend
 import io.github.kingg22.buildlogic.godot.conventions.CodegenKind
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform.conventions)
@@ -44,19 +43,9 @@ kotlin {
 
     applyDefaultHierarchyTemplate()
 
-    linuxX64 { configureGodotInterop() }
-    macosArm64 { configureGodotInterop() }
-    mingwX64 { configureGodotInterop() }
-}
-
-fun KotlinNativeTarget.configureGodotInterop() {
-    compilations.named("main").configure {
-        cinterops.register("godotNativeStructures") {
-            this.packageName = "io.github.kingg22.godot.api.native"
-            defFile("nativeInterop/cinterop/extension_api_native.def")
-            includeDirs.allHeaders("nativeInterop/cinterop")
-        }
-    }
+    linuxX64()
+    macosArm64()
+    mingwX64()
 }
 
 godotCodegen {

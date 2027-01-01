@@ -377,7 +377,7 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
             -> Slot(CodeBlock.of("%N.%M()", name, cinteropPointerToLong), isAddress = true)
 
             ctx.isNativeStructure(arg.type) ->
-                Slot(CodeBlock.of("%N.%M.%M()", name, cinteropPtr, cinteropPointerToLong), isAddress = true)
+                Slot(CodeBlock.of("%N.pointer.address", name), isAddress = true)
 
             arg.type.startsWith("enum::") || arg.type.startsWith("bitfield::") ->
                 Slot(CodeBlock.of("%N.value", name))

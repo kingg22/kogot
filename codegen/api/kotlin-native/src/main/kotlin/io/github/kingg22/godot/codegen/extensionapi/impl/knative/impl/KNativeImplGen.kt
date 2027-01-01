@@ -2,9 +2,7 @@ package io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl
 
 import com.squareup.kotlinpoet.*
 import io.github.kingg22.godot.codegen.extensionapi.Context
-import io.github.kingg22.godot.codegen.types.cinteropAlloc
-import io.github.kingg22.godot.codegen.types.cinteropPtr
-import io.github.kingg22.godot.codegen.types.memScoped
+import io.github.kingg22.godot.codegen.types.NATIVE_POINTER_CLASS
 
 class KNativeImplGen {
     // Field classification
@@ -41,7 +39,10 @@ class KNativeImplGen {
          */
         data class BitfieldKind(val innerType: TypeName, val maskType: TypeName) : FieldKind
 
-        /** Array fields or anything else not yet implemented. */
+        /** A C array of native structures inside the structure, exposed as a pointer to its first element. */
+        data class StructArray(val arrayType: TypeName) : FieldKind
+
+        /** Anything not yet implemented. */
         data object Unimplemented : FieldKind
     }
 
@@ -50,6 +51,9 @@ class KNativeImplGen {
     fun initialize(implementationPackageRegistry: ImplementationPackageRegistry) {
         this.implPackageRegistry = implementationPackageRegistry
     }
+
+    /** A function of the runtime module, which the generated code reads memory with. */
+    fun runtimeMember(name: String): MemberName = implPackageRegistry.memberNameForOrDefault(name)
 
     context(context: Context)
     fun generateOffsetGetter(kind: FieldKind, publicType: TypeName, offsetBytes: Int): FunSpec = when (kind) {
@@ -110,21 +114,22 @@ class KNativeImplGen {
                 .addStatement("return result")
                 .build()
 
-        // ── native struct — memcpy into a fresh allocated instance ──────
+        // ── native struct — a view of the memory inside this one ──────
         is FieldKind.NativeStruct ->
             FunSpec
                 .getterBuilder()
-                .beginControlFlow("return %M", memScoped)
-                .addStatement("val result = %M<%T>()", cinteropAlloc, kind.kotlinType)
                 .addStatement(
-                    "%M(storage, %L, result.%M, %L)",
-                    implPackageRegistry.memberNameForOrDefault("getBuiltin"),
+                    "return %T(%T(pointer.address + %L))",
+                    kind.kotlinType,
+                    NATIVE_POINTER_CLASS,
                     offsetBytes,
-                    cinteropPtr,
-                    kind.sizeBytes,
                 )
-                .addStatement("result")
-                .endControlFlow()
+                .build()
+
+        is FieldKind.StructArray ->
+            FunSpec
+                .getterBuilder()
+                .addStatement("return %T(pointer.address + %L)", NATIVE_POINTER_CLASS, offsetBytes)
                 .build()
 
         // ── enum — read a C int, convert via the enum fromValue() ────
@@ -214,19 +219,21 @@ class KNativeImplGen {
                 )
                 .build()
 
-        // ── builtin class — memcpy from value.ptr into struct ──────
+        // ── native struct — copy the bytes of the other view ──────
         is FieldKind.NativeStruct ->
             FunSpec
                 .setterBuilder()
                 .addParameter("value", publicType)
                 .addStatement(
-                    "%M(storage, %L, value.%M, %L)",
+                    "%M(storage, %L, %M(value.pointer.address), %L)",
                     implPackageRegistry.memberNameForOrDefault("setBuiltin"),
                     offsetBytes,
-                    cinteropPtr,
+                    implPackageRegistry.memberNameForOrDefault("bytesAt"),
                     kind.sizeBytes,
                 )
                 .build()
+
+        is FieldKind.StructArray -> error("An array field has no setter: $publicType")
 
         // ── enum — a C int; the Long value of GodotEnum is narrowed ──
         is FieldKind.GodotEnumKind ->
