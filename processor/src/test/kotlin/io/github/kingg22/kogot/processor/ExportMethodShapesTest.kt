@@ -164,6 +164,7 @@ class ExportMethodShapesTest {
         generatedSourceFileWithPath("game/Player_Binding.kt").apply {
             contains("MethodArgument(Variant.Type.INT, \"a\")")
             contains("MethodArgument(Variant.Type.STRING, \"a\")")
+            containsMatch("(?s)val _godot_call_f\\b.*val _godot_call_f\\b")
         }
     }
 }

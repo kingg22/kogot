@@ -566,7 +566,7 @@ func shapes() -> TestMethodShapes:
 func t_method_shapes():
 	var s := shapes()
 	var got := [s.expressionBody(), s.plus(1), s.times(4), s.inlined(), s.countDown(3), s.internalMethod()]
-	return ok(got == [42, 2, 8, 3, 0, 5], got)
+	return ok(got == [42, 2, 8, 3, 100, 5], got)
 
 
 func t_method_interface():

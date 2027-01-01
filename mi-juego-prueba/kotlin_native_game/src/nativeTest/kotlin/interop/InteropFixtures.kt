@@ -269,7 +269,7 @@ class TestMethodShapes :
     inline fun inlined(): Int = 3
 
     @ExportMethod
-    tailrec fun countDown(value: Int): Int = if (value <= 0) 0 else countDown(value - 1)
+    tailrec fun countDown(value: Int): Int = if (value <= 0) 100 else countDown(value - 1)
 
     @ExportMethod
     internal fun internalMethod(): Int = 5
