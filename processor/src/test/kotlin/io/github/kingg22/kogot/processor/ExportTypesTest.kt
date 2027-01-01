@@ -121,18 +121,10 @@ class ExportTypesTest {
 
     @Test
     fun `a Short return is widened before converting it`() = runKogotProcessor(
-        player(
-            """
-            @ExportMethod fun small(): Short = 1
-            @ExportMethod fun maybe(): Short? = null
-            """,
-        ),
+        player("@ExportMethod fun small(): Short = 1"),
     ) {
         hasNoKogotDiagnostics()
-        generatedSourceFileWithPath("game/Player_Binding.kt").apply {
-            contains("result.toLong().toVariant()")
-            contains("result?.toLong().toVariant()")
-        }
+        generatedSourceFileWithPath("game/Player_Binding.kt").contains("result.toLong().toVariant()")
     }
 
     @Test

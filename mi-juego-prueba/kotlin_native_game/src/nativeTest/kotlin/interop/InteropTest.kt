@@ -181,7 +181,7 @@ class InteropTest {
 
     @Test fun nullableValueParametersTakeNull() = gd("t_method_nullable_untyped")
 
-    @Test fun nullReturnOfANullableValueIsTheDefaultInATypedCall() = gd("t_method_nullable_typed")
+    @Test fun variantReturnKeepsNullInATypedCall() = gd("t_method_null_variant_return")
 
     // endregion
 
@@ -583,19 +583,14 @@ func t_method_callable():
 func t_method_nullable_untyped():
 	var s = ClassDB.instantiate(&"TestMethodShapes")
 	add_child(s)
-	var got := [s.maybeNumber(7), s.maybeNumber(null), s.maybeText("a"), s.maybeText(null)]
-	return ok(got == [7, null, "a", null], got)
+	var got := [s.describeNumber(7), s.describeNumber(null), s.describeText("a"), s.describeText(null)]
+	return ok(got == ["7", "null", "a", "null"], got)
 
 
-# A ptrcall return value already has its declared type, so it cannot hold `null`: the untyped call gives `null`.
-func t_method_nullable_typed():
-	var typed := shapes()
-	var untyped = ClassDB.instantiate(&"TestMethodShapes")
-	add_child(untyped)
-	var number = typed.noNumber()
-	var text = typed.noText()
-	var got := [number, text, untyped.noNumber(), untyped.noText()]
-	return ok(got == [0, "", null, null], got)
+func t_method_null_variant_return():
+	var s := shapes()
+	var value = s.noValue()
+	return ok(typeof(value) == TYPE_NIL, value)
 
 
 func t_vararg_metadata():

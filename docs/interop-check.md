@@ -47,8 +47,9 @@ El resto de las `*Extension` se despacha por completo.
   imprime el error y el script sigue con el valor por defecto.
 - Un objeto **ya liberado** llega como puntero sin validar y puede referirse a otro objeto. Godot hace lo mismo con sus
   propios métodos (`add_child`). Sin tipos, kogot lo rechaza.
-- El retorno de un `ptrcall` ya tiene su tipo: un método `Int?` o `String?` que devuelve `null` llega como `0` o `""`.
-  Sin tipos llega `null`.
+- El retorno de un `ptrcall` ya tiene su tipo y no puede llevar `null`, así que el procesador rechaza los retornos
+  anulables de valor (`Int?`, `String?`, `Vector2?`…, `KOGOT-106`). Para un valor que puede faltar se devuelve `Variant`.
+  Los objetos (`Node?`) y los parámetros anulables sí reciben y entregan `null`.
 - Sin tipos exactos no se convierte `int` a `float`: un `int` en un parámetro `Float` se rechaza.
 
 ## Bugs encontrados

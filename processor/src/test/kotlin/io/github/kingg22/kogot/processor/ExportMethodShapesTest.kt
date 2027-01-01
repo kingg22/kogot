@@ -39,8 +39,10 @@ class ExportMethodShapesTest {
             "fun f() {}|obj.f()",
             "fun f() = 42|obj.f()",
             "fun f(a: Int): Int = a|obj.f(arg0)",
-            "fun f(a: Int?): Int? = a|obj.f(arg0)",
-            "fun f(a: String?): String? = a|obj.f(arg0)",
+            "fun f(a: Int?) {}|obj.f(arg0)",
+            "fun f(a: String?) {}|obj.f(arg0)",
+            "fun f(): Variant? = null|obj.f()",
+            "fun f(): Node? = null|obj.f()",
             "fun f(a: Callable): Callable = a|obj.f(arg0)",
             "fun f(a: GodotArray<Node>) {}|obj.f(arg0)",
             "operator fun plus(a: Int): Int = a|obj.plus(arg0)",
@@ -100,6 +102,13 @@ class ExportMethodShapesTest {
     fun `an unsupported parameter or return type is rejected`(function: String) =
         runKogotProcessor(source("@ExportMethod $function")) {
             hasErrorContaining("KOGOT-102")
+        }
+
+    @ParameterizedTest
+    @CsvSource("Int", "Long", "Float", "Double", "Boolean", "String", "GodotString", "Vector2", "Callable")
+    fun `a nullable value return is rejected, a typed call cannot receive its null`(type: String) =
+        runKogotProcessor(source("@ExportMethod fun f(): $type? = null")) {
+            hasErrorContaining("KOGOT-106")
         }
 
     @Test

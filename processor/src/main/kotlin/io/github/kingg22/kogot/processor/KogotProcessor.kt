@@ -152,6 +152,19 @@ class KogotProcessor(environment: SymbolProcessorEnvironment) : SymbolProcessor 
                     )
                 }
 
+                if (returnType != null && isNullableValue(returnType)) {
+                    diagnostics.add(
+                        DiagnosticMessage.error(
+                            code = DiagnosticCode.NULLABLE_VALUE_RETURN,
+                            message = "@ExportMethod '$methodName' returns '${returnType.shortName}?', " +
+                                "whose null a typed GDScript call cannot receive",
+                            location = DiagnosticLocation(classInfo.filePath, classInfo.lineNumber, 0),
+                            help = "Return '${returnType.shortName}' or 'Variant'",
+                            note = "Only objects and Variant can be null in Godot",
+                        ),
+                    )
+                }
+
                 parameters.dropLast(1).firstOrNull { it.isVararg }?.let { vararg ->
                     diagnostics.add(
                         DiagnosticMessage.error(
@@ -242,6 +255,17 @@ private fun isValidExportType(type: TypeInfo): Boolean = type.qualifiedName != G
 
 /** Methods, unlike `@Export` properties, also take and return engine and `@Godot` objects. */
 private fun isValidMethodType(type: TypeInfo): Boolean = isValidExportType(type) || type.godotClassName != null
+
+/**
+ * A nullable return that Godot would register with a value type: a typed call would turn its `null` into the type's
+ * default. Objects and `Variant` can hold it, and unsupported types are reported on their own.
+ */
+private fun isNullableValue(type: TypeInfo): Boolean = type.isNullable &&
+    isValidExportType(type) &&
+    type.godotClassName == null &&
+    type.qualifiedName != VARIANT
+
+private const val VARIANT = "io.github.kingg22.godot.api.builtin.Variant"
 
 private const val METHOD_TYPES_HELP =
     "Supported types: primitives except Byte, Godot builtins, engine classes and @Godot classes"

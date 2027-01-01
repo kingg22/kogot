@@ -275,16 +275,14 @@ class TestMethodShapes :
     internal fun internalMethod(): Int = 5
 
     @ExportMethod
-    fun maybeNumber(value: Int?): Int? = value
+    fun describeNumber(value: Int?): String = value.toString()
 
     @ExportMethod
-    fun maybeText(value: String?): String? = value
+    fun describeText(value: String?): String = value.toString()
 
+    /** How to return a value that may be missing: a nullable `Int` or `String` return is rejected (KOGOT-106). */
     @ExportMethod
-    fun noNumber(): Int? = null
-
-    @ExportMethod
-    fun noText(): String? = null
+    fun noValue(): Variant = Variant()
 
     /** What GDScript passes a lambda to: a `Callable`, since a Kotlin function type cannot be a parameter. */
     @ExportMethod
