@@ -236,11 +236,7 @@ class InteropTest {
 
     @Test fun streamPeerGetAvailableBytes() = gd("t_stream_available")
 
-    /**
-     * #249 is open: the raw-pointer `_get_data` virtual is never dispatched to Kotlin, so `getDataCount()` stays 0.
-     * Passes while that holds; see [assertKnownBug].
-     */
-    @Test fun streamPeerGetDataDoesNotReachTheKotlinOverride_249() = assertKnownBug("#249") { gd("t_stream_get_data") }
+    @Test fun streamPeerGetDataReachesTheKotlinOverride() = gd("t_stream_get_data")
 
     // endregion
 

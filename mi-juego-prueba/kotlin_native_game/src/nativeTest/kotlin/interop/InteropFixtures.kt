@@ -487,10 +487,7 @@ class TestKotlinMultiplayer : MultiplayerAPIExtension() {
     fun pollCount(): Int = polls
 }
 
-/**
- * A `StreamPeerExtension`. `_get_available_bytes` is dispatched to Kotlin. The data virtuals take raw pointers
- * (`uint8_t*`) and are not dispatched (#249): `_getData` compiles as an override, but Godot never calls it.
- */
+/** A `StreamPeerExtension`: `_get_available_bytes` and `_get_data`, which takes raw pointers, run in Kotlin. */
 @Godot
 class TestKotlinStreamPeer : StreamPeerExtension() {
     private var getDataCalls = 0

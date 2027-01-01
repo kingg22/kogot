@@ -4,6 +4,7 @@ import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.ParameterizedTypeName
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.buildCodeBlock
@@ -17,9 +18,11 @@ import io.github.kingg22.godot.codegen.models.extensionapi.MethodArg
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodReturn
 import io.github.kingg22.godot.codegen.types.BYTE_VAR
 import io.github.kingg22.godot.codegen.types.C_OPAQUE_POINTER_VAR
+import io.github.kingg22.godot.codegen.types.C_POINTER
 import io.github.kingg22.godot.codegen.types.GUARD_CALLBACK
 import io.github.kingg22.godot.codegen.types.K_REQUIRE_NOT_NULL
 import io.github.kingg22.godot.codegen.types.LONG_VAR
+import io.github.kingg22.godot.codegen.types.OPAQUE_POINTER
 import io.github.kingg22.godot.codegen.types.cinteropGet
 import io.github.kingg22.godot.codegen.types.cinteropInvoke
 import io.github.kingg22.godot.codegen.types.cinteropPointed
@@ -47,10 +50,12 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
 
     context(ctx: Context)
     private fun isArgSupported(arg: MethodArg): Boolean {
-        if (arg.type.trim().removePrefix("const ").trim() == "void*") return false
-        if (ctx.isNativeStructure(arg.type)) return false
+        // Pointers to native structures have no read path yet.
+        val pointee = arg.type.replace("const ", "").replace("*", "").trim()
+        if (ctx.isNativeStructure(arg.type) || ctx.isNativeStructure(pointee)) return false
         val kotlinType = typeResolver.resolve(arg)
-        return primitiveKotlinToCVar(kotlinType) != null ||
+        return isPointer(kotlinType) ||
+            primitiveKotlinToCVar(kotlinType) != null ||
             kotlinType == BOOLEAN ||
             arg.type.startsWith("enum::") ||
             arg.type.startsWith("bitfield::") ||
@@ -58,6 +63,9 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
             ctx.isSingleton(arg.type) ||
             ctx.isBuiltin(arg.type)
     }
+
+    private fun isPointer(type: TypeName): Boolean =
+        type == OPAQUE_POINTER || (type is ParameterizedTypeName && type.rawType == C_POINTER)
 
     context(ctx: Context)
     private fun isReturnSupported(rv: MethodReturn?): Boolean {
@@ -181,6 +189,35 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
         val rawArg = CodeBlock.of("%M(args?.%M(%L))", K_REQUIRE_NOT_NULL, cinteropGet, index)
 
         when {
+            // The slot holds the pointer. `NULL` is a value of an OpaquePointer, not of a CPointer.
+            kotlinType == OPAQUE_POINTER -> addStatement(
+                "val %N = %L.%M<%T>().%M.%M.%M()",
+                varName,
+                rawArg,
+                cinteropReinterpret,
+                C_OPAQUE_POINTER_VAR,
+                cinteropPointed,
+                cinteropValue,
+                com.squareup.kotlinpoet.MemberName(
+                    "io.github.kingg22.godot.api",
+                    "toNativePointer",
+                    isExtension = true,
+                ),
+            )
+
+            kotlinType is ParameterizedTypeName && kotlinType.rawType == C_POINTER -> addStatement(
+                "val %N = %M(%L.%M<%T>().%M.%M).%M<%T>()",
+                varName,
+                K_REQUIRE_NOT_NULL,
+                rawArg,
+                cinteropReinterpret,
+                C_OPAQUE_POINTER_VAR,
+                cinteropPointed,
+                cinteropValue,
+                cinteropReinterpret,
+                kotlinType.typeArguments.single(),
+            )
+
             kotlinType == BOOLEAN -> {
                 val toBooleanMember = implPackageRegistry.memberNameForOrDefault("toBoolean", isExtension = true)
                 addStatement(
