@@ -195,6 +195,13 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
                     fieldLayout.align,
                 )
 
+                if (kind is FieldKind.OwningBuiltin) {
+                    addKdoc(
+                        "\n\nReading it gives a copy to close. The field holds a reference: in a structure from " +
+                            "`allocate`, assign an empty value before freeing it.",
+                    )
+                }
+
                 if (field.defaultValue != null) {
                     addKdoc("\n\nDefault value: `%L`", field.defaultValue!!)
                 }
@@ -247,6 +254,10 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
         if (resolvedType in primitiveKotlinTypes) return FieldKind.Primitive(resolvedType)
 
         // Godot builtin class — has a known layout size in extension_api.json
+        if (context.model.builtins.firstOrNull { it.name == clean }?.hasDestructor == true) {
+            return FieldKind.OwningBuiltin(resolvedType, fieldSizeBytes)
+        }
+
         if (context.isBuiltin(clean)) {
             return FieldKind.Builtin(kotlinType = resolvedType, sizeBytes = fieldSizeBytes)
         }
@@ -347,6 +358,7 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
         is FieldKind.OpaquePointer -> COPAQUE_POINTER
         is FieldKind.ObjectPointer -> context.classNameForOrDefault("GodotObject").copy(nullable = true)
         is FieldKind.Builtin -> kind.kotlinType
+        is FieldKind.OwningBuiltin -> kind.kotlinType
         is FieldKind.NativeStruct -> kind.kotlinType
         is FieldKind.StructArray -> kind.arrayType
         is FieldKind.GodotEnumKind -> kind.kotlinType

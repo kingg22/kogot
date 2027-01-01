@@ -23,6 +23,12 @@ class KNativeImplGen {
          */
         data class Builtin(val kotlinType: TypeName, val sizeBytes: Int) : FieldKind
 
+        /**
+         * A builtin with a destructor, such as `StringName`: its bytes hold a reference, so it is read and written
+         * as a copy that owns a reference of its own, never byte by byte.
+         */
+        data class OwningBuiltin(val kotlinType: TypeName, val sizeBytes: Int) : FieldKind
+
         /** Godot native struct (e.g. `ObjectID`). */
         data class NativeStruct(val kotlinType: TypeName, val sizeBytes: Int) : FieldKind
 
@@ -99,6 +105,18 @@ class KNativeImplGen {
             FunSpec
                 .getterBuilder()
                 .addStatement("return %T.readFrom(storage.%M(%L)!!)", kind.kotlinType, cinteropPointerPlus, offsetBytes)
+                .build()
+
+        is FieldKind.OwningBuiltin ->
+            FunSpec
+                .getterBuilder()
+                .addComment("A copy, which the caller closes. The borrowed view of the field is never destroyed.")
+                .addStatement(
+                    "return %1T(from = %1T(rawPtr = storage.%2M(%3L)))",
+                    kind.kotlinType,
+                    cinteropPointerPlus,
+                    offsetBytes,
+                )
                 .build()
 
         is FieldKind.Builtin ->
@@ -205,6 +223,21 @@ class KNativeImplGen {
                 .setterBuilder()
                 .addParameter("value", publicType)
                 .addStatement("value.writeTo(storage.%M(%L)!!)", cinteropPointerPlus, offsetBytes)
+                .build()
+
+        // The field takes the reference of a copy, and closing the copy releases what the field held before.
+        is FieldKind.OwningBuiltin ->
+            FunSpec
+                .setterBuilder()
+                .addParameter("value", publicType)
+                .beginControlFlow("%T(from = value).use", kind.kotlinType)
+                .addStatement(
+                    "%M(storage, %L, it.rawPtr, %L)",
+                    implPackageRegistry.memberNameForOrDefault("swapBuiltin"),
+                    offsetBytes,
+                    kind.sizeBytes,
+                )
+                .endControlFlow()
                 .build()
 
         is FieldKind.Builtin ->

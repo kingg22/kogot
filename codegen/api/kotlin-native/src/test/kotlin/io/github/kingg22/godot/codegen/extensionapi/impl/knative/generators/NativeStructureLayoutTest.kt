@@ -132,6 +132,15 @@ class NativeStructureLayoutTest {
     }
 
     @Test
+    fun `a field that holds a reference is copied, not moved byte by byte`() {
+        val signature = generated.getValue("ScriptLanguageExtensionProfilingInfo")
+            .propertySpecs.single { it.name == "signature" }
+
+        assertTrue(signature.getter.toString().contains("from = test.StringName"), signature.getter.toString())
+        assertTrue(signature.setter.toString().contains("swapBuiltin(storage, 0"), signature.setter.toString())
+    }
+
+    @Test
     fun `an enum field is read and written as a C int`() {
         val code = generated.getValue("CaretInfo").toString()
 

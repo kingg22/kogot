@@ -170,3 +170,16 @@ public inline fun getBuiltin(base: CPointer<ByteVar>, offsetBytes: Int, dest: CO
 public inline fun setBuiltin(base: CPointer<ByteVar>, offsetBytes: Int, src: COpaquePointer, sizeBytes: Int) {
     memcpy(base.at(offsetBytes), src, sizeBytes.toULong())
 }
+
+/** Exchanges the field with [other]: ownership of what each holds moves with its bytes. */
+@ApiStatus.Internal
+@InternalBinding
+public fun swapBuiltin(base: CPointer<ByteVar>, offsetBytes: Int, other: COpaquePointer, sizeBytes: Int) {
+    val field = base.at(offsetBytes)
+    val bytes: CPointer<ByteVar> = other.reinterpret()
+    for (i in 0 until sizeBytes) {
+        val byte = field[i]
+        field[i] = bytes[i]
+        bytes[i] = byte
+    }
+}
