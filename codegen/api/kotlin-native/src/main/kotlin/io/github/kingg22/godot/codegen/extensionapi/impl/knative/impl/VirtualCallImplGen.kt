@@ -323,15 +323,14 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
                 cinteropValue,
             )
 
-            // typeResolver.resolve() maps "void*" directly to COpaquePointer (KotlinNativeTypeResolver
-            // .resolvePointer), so `result` is already the raw pointer value here — same write as the
-            // engine-class branch above, just without unwrapping a `.rawPtr` property first.
+            // `result` is a OpaquePointer; the engine's slot takes the raw pointer, `NULL` for address 0.
             returnType == "void*" -> addStatement(
-                "ret?.%M<%T>()?.%M?.%M = result",
+                "ret?.%M<%T>()?.%M?.%M = result.%M()",
                 cinteropReinterpret,
                 C_OPAQUE_POINTER_VAR,
                 cinteropPointed,
                 cinteropValue,
+                com.squareup.kotlinpoet.MemberName("io.github.kingg22.godot.api", "toCPointer", isExtension = true),
             )
 
             returnType == "Variant" -> {

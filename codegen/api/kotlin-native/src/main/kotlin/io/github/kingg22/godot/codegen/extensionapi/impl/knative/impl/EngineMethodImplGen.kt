@@ -24,6 +24,7 @@ import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedEngine
 import io.github.kingg22.godot.codegen.types.COPAQUE_POINTER
 import io.github.kingg22.godot.codegen.types.C_POINTER
 import io.github.kingg22.godot.codegen.types.K_TODO
+import io.github.kingg22.godot.codegen.types.OPAQUE_POINTER
 import io.github.kingg22.godot.codegen.types.cinteropCPointed
 import io.github.kingg22.godot.codegen.types.cinteropPointerToLong
 import io.github.kingg22.godot.codegen.types.cinteropPtr
@@ -368,6 +369,8 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
             kotlinType == LONG -> Slot(CodeBlock.of("%N", name))
 
             primitiveKotlinToCVar(kotlinType) != null -> Slot(CodeBlock.of("%N.toLong()", name))
+
+            kotlinType == OPAQUE_POINTER -> Slot(CodeBlock.of("%N.address", name), isAddress = true)
 
             kotlinType == COPAQUE_POINTER ||
                 kotlinType == ctx.classNameForOrDefault("GDExtensionInitializationFunction") ||

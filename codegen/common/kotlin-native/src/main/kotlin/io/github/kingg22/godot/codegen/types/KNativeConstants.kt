@@ -4,6 +4,9 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.MemberName
 
 val COPAQUE_POINTER = ClassName("kotlinx.cinterop", "COpaquePointer")
+
+/** How the public API spells C's `void*`. */
+val OPAQUE_POINTER = ClassName("io.github.kingg22.godot.api", "OpaquePointer")
 val C_POINTER = ClassName("kotlinx.cinterop", "CPointer")
 val C_POINTER_VAR = ClassName("kotlinx.cinterop", "CPointerVar")
 val C_POINTER_VAR_OF = ClassName("kotlinx.cinterop", "CPointerVarOf")

@@ -4,6 +4,7 @@ package io.github.kingg22.godot.internal.script
 
 import io.github.kingg22.godot.api.GodotError
 import io.github.kingg22.godot.api.MethodFlags
+import io.github.kingg22.godot.api.OpaquePointer
 import io.github.kingg22.godot.api.PropertyHint
 import io.github.kingg22.godot.api.PropertyUsageFlags
 import io.github.kingg22.godot.api.builtin.GodotArray
@@ -17,6 +18,7 @@ import io.github.kingg22.godot.api.core.GodotObject
 import io.github.kingg22.godot.api.core.ScriptLanguage
 import io.github.kingg22.godot.api.core.refcounted.Script
 import io.github.kingg22.godot.api.core.refcounted.ScriptExtension
+import io.github.kingg22.godot.api.toNativePointer
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.propertyUsage
 import kotlinx.cinterop.ByteVar
@@ -73,8 +75,8 @@ public class KotlinScript(
     // reject (confirmed via real-editor testing: this used to reach the factory and corrupt memory).
     // Neither case is safe to `error()` on inside this callback (an uncaught Kotlin exception here aborts
     // the whole process, same failure mode as the #141 crash), so both fall back to the sentinel.
-    override fun _instanceCreate(forObject: GodotObject?): COpaquePointer =
-        forObject?.let { createKotlinScriptInstance(this, it) } ?: placeholderInstanceSentinel
+    override fun _instanceCreate(forObject: GodotObject?): OpaquePointer =
+        (forObject?.let { createKotlinScriptInstance(this, it) } ?: placeholderInstanceSentinel).toNativePointer()
 
     // Deprecated engine-side (`#ifndef DISABLE_DEPRECATED`) and has no real C++ call site in 4.7.1 — but
     // the dispatch table always exposes it regardless, so it must still resolve to something other than
@@ -105,8 +107,8 @@ public class KotlinScript(
     // until then this reuses the real instance proxy so the editor at least gets a working object instead
     // of nothing, falling back to a never-dereferenced sentinel if the registry lookup fails or `forObject`
     // is null (issue #141 / PR #142 — the latter is now possible per the generated signature).
-    override fun _placeholderInstanceCreate(forObject: GodotObject?): COpaquePointer =
-        forObject?.let { createKotlinScriptInstance(this, it) } ?: placeholderInstanceSentinel
+    override fun _placeholderInstanceCreate(forObject: GodotObject?): OpaquePointer =
+        (forObject?.let { createKotlinScriptInstance(this, it) } ?: placeholderInstanceSentinel).toNativePointer()
 
     override fun _getDocClassName(): StringName = StringName()
 

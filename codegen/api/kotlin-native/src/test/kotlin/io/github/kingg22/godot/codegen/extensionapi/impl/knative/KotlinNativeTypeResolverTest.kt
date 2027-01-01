@@ -10,6 +10,7 @@ import io.github.kingg22.godot.codegen.types.C_POINTER
 import io.github.kingg22.godot.codegen.types.C_POINTER_VAR_OF
 import io.github.kingg22.godot.codegen.types.FLOAT_VAR
 import io.github.kingg22.godot.codegen.types.INT_VAR
+import io.github.kingg22.godot.codegen.types.OPAQUE_POINTER
 import io.github.kingg22.godot.codegen.types.U_BYTE_VAR
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -165,13 +166,13 @@ private val TYPES_EXPECTED = mapOf(
     | `int32_t*`     | `CPointer<IntVar>`                            |
     | `const char*`  | `CPointer<ByteVar>`                           |
     | `const char**` | `CPointer<CPointerVarOf<CPointer<ByteVar>>>`  |
-    | `void*`        | `COpaquePointer`                              |
+    | `void*`        | `OpaquePointer`                       |
     | `void**`       | `CPointer<COpaquePointerVar>`                 |
 
      */
 
-    "void*" to COPAQUE_POINTER,
-    "const void*" to COPAQUE_POINTER,
+    "void*" to OPAQUE_POINTER,
+    "const void*" to OPAQUE_POINTER,
     "const Glyph*" to COPAQUE_POINTER,
     "AudioFrame*" to COPAQUE_POINTER,
     "float*" to C_POINTER.parameterizedBy(FLOAT_VAR),

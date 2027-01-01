@@ -1,6 +1,7 @@
 package io.github.kingg22.godot.internal.script
 
 import io.github.kingg22.godot.api.GodotError
+import io.github.kingg22.godot.api.OpaquePointer
 import io.github.kingg22.godot.api.builtin.GodotArray
 import io.github.kingg22.godot.api.builtin.GodotString
 import io.github.kingg22.godot.api.builtin.PackedStringArray
@@ -16,6 +17,7 @@ import io.github.kingg22.godot.api.core.ScriptLanguageExtension
 import io.github.kingg22.godot.api.core.refcounted.Script
 import io.github.kingg22.godot.api.native.ScriptLanguageExtensionProfilingInfo
 import io.github.kingg22.godot.api.singleton.ProjectSettings
+import io.github.kingg22.godot.api.toNativePointer
 import io.github.kingg22.godot.internal.binding.ConstructionContext
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.createInstanceFunc
@@ -162,7 +164,8 @@ public class KotlinScriptLanguage : ScriptLanguageExtension() {
 
     // Non-null by contract (Original type `void*`); there is no interpreter stack to point into, so this
     // hands back a stable, never-dereferenced sentinel allocated once (not per call).
-    override fun _debugGetStackLevelInstance(level: Int): COpaquePointer = debugStackLevelInstanceSentinel
+    override fun _debugGetStackLevelInstance(level: Int): OpaquePointer =
+        debugStackLevelInstanceSentinel.toNativePointer()
 
     override fun _debugGetGlobals(maxSubitems: Int, maxDepth: Int): VariantDictionary = VariantDictionary()
 

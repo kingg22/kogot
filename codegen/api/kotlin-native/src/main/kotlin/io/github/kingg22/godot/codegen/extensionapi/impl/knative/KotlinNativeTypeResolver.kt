@@ -33,7 +33,7 @@ private val PRIMITIVE_TYPES = PRIMITIVE_NUMERIC_TYPES + setOf(
  * - Opaque handle types (GDExtensionObjectPtr, etc.) → `COpaquePointer` (nullable)
  * - Typed pointers to known Godot classes → `CPointer<T>` where T is the generated class
  * - Primitive pointers (int*, float*, etc.) → `CPointer<IntVar>`, `CPointer<FloatVar>`, etc.
- * - void* → `COpaquePointer`
+ * - void* → `OpaquePointer`
  * - const X* → same as X* (const is not expressible in Kotlin Native types directly)
  * - typedarray::X → `Array<X>` (parameterized generic type)
  *
@@ -92,12 +92,16 @@ class KotlinNativeTypeResolver : TypeResolver {
                 "GDExtensionInitializationFunction",
             )
 
-            // 1. void* y handles GDExtension → COpaquePointer?
-            inner == "void" || isOpaqueHandle(inner) -> COPAQUE_POINTER
+            // 1. void* is public API → OpaquePointer; GDExtension handles stay COpaquePointer
+            inner == "void" -> OPAQUE_POINTER
+
+            isOpaqueHandle(inner) -> COPAQUE_POINTER
 
             // 2. Multi-level pointers (e.g. uint_8**) → CPointer<CPointerVar<T>>
             inner.endsWith("*") -> {
+                // What memory holds is read through cinterop, so a stored `void*` stays a cinterop pointer.
                 val innerType = resolvePointer(inner.removeSuffix("*"))
+                    .let { if (it == OPAQUE_POINTER) COPAQUE_POINTER else it }
                 C_POINTER.parameterizedBy(C_POINTER_VAR_OF.parameterizedBy(innerType))
             }
 
