@@ -2,11 +2,26 @@ package io.github.kingg22.godot.codegen.types
 
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.MemberName
+import com.squareup.kotlinpoet.ParameterizedTypeName
+import com.squareup.kotlinpoet.TypeName
 
 val COPAQUE_POINTER = ClassName("kotlinx.cinterop", "COpaquePointer")
 
 /** How the public API spells C's `void*`. */
 val OPAQUE_POINTER = ClassName("io.github.kingg22.godot.api", "OpaquePointer")
+
+val NATIVE_POINTER_CLASS = ClassName("io.github.kingg22.godot.api", "NativePointer")
+
+/** The C primitives whose pointers the public API spells as `NativePointer<T>`, by their name in C. */
+val POINTEE_TYPES = mapOf(
+    "int" to "Int32",
+    "int32_t" to "Int32",
+    "uint8_t" to "UInt8",
+    "float" to "Float32",
+).mapValues { (_, name) -> ClassName("io.github.kingg22.godot.api", name) }
+
+fun TypeName.isNativePointer(): Boolean =
+    this == OPAQUE_POINTER || (this is ParameterizedTypeName && rawType == NATIVE_POINTER_CLASS)
 val C_POINTER = ClassName("kotlinx.cinterop", "CPointer")
 val C_POINTER_VAR = ClassName("kotlinx.cinterop", "CPointerVar")
 val C_POINTER_VAR_OF = ClassName("kotlinx.cinterop", "CPointerVarOf")

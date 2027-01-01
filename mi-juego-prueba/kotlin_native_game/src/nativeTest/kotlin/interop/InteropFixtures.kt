@@ -7,6 +7,9 @@ import io.github.kingg22.godot.api.ExperimentalGodotApi
 import io.github.kingg22.godot.api.ExperimentalGodotKotlin
 import io.github.kingg22.godot.api.GodotError
 import io.github.kingg22.godot.api.GodotNotification
+import io.github.kingg22.godot.api.Int32
+import io.github.kingg22.godot.api.NativePointer
+import io.github.kingg22.godot.api.UInt8
 import io.github.kingg22.godot.api.annotations.Export
 import io.github.kingg22.godot.api.annotations.ExportMethod
 import io.github.kingg22.godot.api.annotations.Godot
@@ -64,10 +67,7 @@ import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.core.refcounted.StreamPeerExtension
 import io.github.kingg22.godot.api.signal.emit
 import io.github.kingg22.godot.api.signal.signal
-import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.IntVar
-import kotlinx.cinterop.UByteVar
 
 /*
  * Kotlin fixtures of `InteropTest`, ported from `InteropCheck.kt`. The names carry a `Test` prefix because the main
@@ -494,7 +494,7 @@ class TestKotlinStreamPeer : StreamPeerExtension() {
 
     override fun _getAvailableBytes(): Int = 5
 
-    override fun _getData(rBuffer: CPointer<UByteVar>, rBytes: Int, rReceived: CPointer<IntVar>): GodotError {
+    override fun _getData(rBuffer: NativePointer<UInt8>, rBytes: Int, rReceived: NativePointer<Int32>): GodotError {
         getDataCalls++
         return GodotError.OK
     }

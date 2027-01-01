@@ -11,9 +11,12 @@ public interface NativeType
  * It is only the address: nothing says how long the memory lives, so keep it no longer than the engine documents.
  * An [address] of `0` is C's `NULL`.
  *
+ * What it points at decides how it can be read: see the extensions on `NativePointer<Int32>` and the like. It is
+ * itself a [NativeType], so `NativePointer<NativePointer<UInt8>>` is C's `uint8_t **`.
+ *
  * On Kotlin/Native, `toCPointer()` and `toNativePointer()` convert from and to `kotlinx.cinterop` pointers.
  */
-public value class NativePointer<out T : NativeType>(public val address: Long) {
+public value class NativePointer<out T : NativeType>(public val address: Long) : NativeType {
     public val isNull: Boolean get() = address == 0L
 }
 

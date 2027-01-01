@@ -6,12 +6,9 @@ import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.impl.noop.EmptyContext
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodReturn
 import io.github.kingg22.godot.codegen.types.COPAQUE_POINTER
-import io.github.kingg22.godot.codegen.types.C_POINTER
-import io.github.kingg22.godot.codegen.types.C_POINTER_VAR_OF
-import io.github.kingg22.godot.codegen.types.FLOAT_VAR
-import io.github.kingg22.godot.codegen.types.INT_VAR
+import io.github.kingg22.godot.codegen.types.NATIVE_POINTER_CLASS
 import io.github.kingg22.godot.codegen.types.OPAQUE_POINTER
-import io.github.kingg22.godot.codegen.types.U_BYTE_VAR
+import io.github.kingg22.godot.codegen.types.POINTEE_TYPES
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -161,13 +158,13 @@ private val TYPES_EXPECTED = mapOf(
 
     | C Type         | Kotlin Type                                   |
     |----------------|-----------------------------------------------|
-    | `uint8_t*`     | `CPointer<UByteVar>`                          |
-    | `uint8_t**`    | `CPointer<CPointerVarOf<CPointer<UByteVar>>>` |
-    | `int32_t*`     | `CPointer<IntVar>`                            |
+    | `uint8_t*`     | `NativePointer<UInt8>`                        |
+    | `uint8_t**`    | `NativePointer<NativePointer<UInt8>>`         |
+    | `int32_t*`     | `NativePointer<Int32>`                        |
     | `const char*`  | `CPointer<ByteVar>`                           |
     | `const char**` | `CPointer<CPointerVarOf<CPointer<ByteVar>>>`  |
-    | `void*`        | `OpaquePointer`                       |
-    | `void**`       | `CPointer<COpaquePointerVar>`                 |
+    | `void*`        | `OpaquePointer`                               |
+    | `void**`       | `NativePointer<OpaquePointer>`                |
 
      */
 
@@ -175,19 +172,14 @@ private val TYPES_EXPECTED = mapOf(
     "const void*" to OPAQUE_POINTER,
     "const Glyph*" to COPAQUE_POINTER,
     "AudioFrame*" to COPAQUE_POINTER,
-    "float*" to C_POINTER.parameterizedBy(FLOAT_VAR),
-    "int32_t*" to C_POINTER.parameterizedBy(INT_VAR),
-    "uint8_t*" to C_POINTER.parameterizedBy(U_BYTE_VAR),
-    "const uint8_t*" to C_POINTER.parameterizedBy(U_BYTE_VAR),
-    // const uint8_t** → CPointer<CPointerVarOf<CPointer<UByteVar>>>
-    "const uint8_t **" to C_POINTER
-        .parameterizedBy(
-            C_POINTER_VAR_OF
-                .parameterizedBy(
-                    C_POINTER
-                        .parameterizedBy(U_BYTE_VAR),
-                ),
-        ),
+    "float*" to nativePointer("float"),
+    "int32_t*" to nativePointer("int32_t"),
+    "uint8_t*" to nativePointer("uint8_t"),
+    "const uint8_t*" to nativePointer("uint8_t"),
+    "const uint8_t **" to NATIVE_POINTER_CLASS.parameterizedBy(nativePointer("uint8_t")),
+    "void**" to NATIVE_POINTER_CLASS.parameterizedBy(OPAQUE_POINTER),
     "CaretInfo*" to COPAQUE_POINTER,
     "const GDExtensionInitializationFunction*" to ClassName("", "GDExtensionInitializationFunction"),
 )
+
+private fun nativePointer(cType: String) = NATIVE_POINTER_CLASS.parameterizedBy(POINTEE_TYPES.getValue(cType))

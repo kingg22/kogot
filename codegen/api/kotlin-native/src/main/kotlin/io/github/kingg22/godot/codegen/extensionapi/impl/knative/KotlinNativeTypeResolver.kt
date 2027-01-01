@@ -32,7 +32,8 @@ private val PRIMITIVE_TYPES = PRIMITIVE_NUMERIC_TYPES + setOf(
  * ## Pointer strategy
  * - Opaque handle types (GDExtensionObjectPtr, etc.) → `COpaquePointer` (nullable)
  * - Typed pointers to known Godot classes → `CPointer<T>` where T is the generated class
- * - Primitive pointers (int*, float*, etc.) → `CPointer<IntVar>`, `CPointer<FloatVar>`, etc.
+ * - Other primitive pointers (double*, etc.) → `CPointer<DoubleVar>`, etc.
+ * - int*, uint8_t*, float* → `NativePointer<Int32>`, `NativePointer<UInt8>`, `NativePointer<Float32>`
  * - void* → `OpaquePointer`
  * - const X* → same as X* (const is not expressible in Kotlin Native types directly)
  * - typedarray::X → `Array<X>` (parameterized generic type)
@@ -99,13 +100,18 @@ class KotlinNativeTypeResolver : TypeResolver {
 
             // 2. Multi-level pointers (e.g. uint_8**) → CPointer<CPointerVar<T>>
             inner.endsWith("*") -> {
-                // What memory holds is read through cinterop, so a stored `void*` stays a cinterop pointer.
                 val innerType = resolvePointer(inner.removeSuffix("*"))
-                    .let { if (it == OPAQUE_POINTER) COPAQUE_POINTER else it }
-                C_POINTER.parameterizedBy(C_POINTER_VAR_OF.parameterizedBy(innerType))
+                if (innerType.isNativePointer()) {
+                    NATIVE_POINTER_CLASS.parameterizedBy(innerType)
+                } else {
+                    C_POINTER.parameterizedBy(C_POINTER_VAR_OF.parameterizedBy(innerType))
+                }
             }
 
-            // 3. Primitivos → CPointer<XVar> (e.g. int* → CPointer<IntVar>)
+            // 3. int, uint8_t, float → NativePointer<T>
+            inner in POINTEE_TYPES -> NATIVE_POINTER_CLASS.parameterizedBy(POINTEE_TYPES.getValue(inner))
+
+            // Other primitives → CPointer<XVar> (e.g. double* → CPointer<DoubleVar>)
             isPrimitive(inner) -> {
                 val varType = primitiveToVarType(inner)
                 C_POINTER.parameterizedBy(varType)

@@ -3,22 +3,24 @@
 package io.github.kingg22.godot.test.virtualpointer
 
 import io.github.kingg22.godot.api.GodotError
+import io.github.kingg22.godot.api.Int32
+import io.github.kingg22.godot.api.NativePointer
+import io.github.kingg22.godot.api.UInt8
 import io.github.kingg22.godot.api.annotations.Godot
 import io.github.kingg22.godot.api.builtin.PackedByteArray
 import io.github.kingg22.godot.api.core.refcounted.PacketPeerExtension
 import io.github.kingg22.godot.api.core.refcounted.StreamPeerExtension
+import io.github.kingg22.godot.api.get
+import io.github.kingg22.godot.api.set
+import io.github.kingg22.godot.api.toNativePointer
+import io.github.kingg22.godot.api.value
 import io.github.kingg22.godot.binding.instantiate
-import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.CPointerVarOf
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.get
 import kotlinx.cinterop.nativeHeap
-import kotlinx.cinterop.pointed
 import kotlinx.cinterop.set
-import kotlinx.cinterop.value
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -27,15 +29,15 @@ import kotlin.test.assertEquals
 class EchoStream : StreamPeerExtension() {
     val stored = mutableListOf<UByte>()
 
-    override fun _putData(data: CPointer<UByteVar>, bytes: Int, rSent: CPointer<IntVar>): GodotError {
+    override fun _putData(data: NativePointer<UInt8>, bytes: Int, rSent: NativePointer<Int32>): GodotError {
         repeat(bytes) { stored.add(data[it]) }
-        rSent.pointed.value = bytes
+        rSent.value = bytes
         return GodotError.OK
     }
 
-    override fun _getData(rBuffer: CPointer<UByteVar>, rBytes: Int, rReceived: CPointer<IntVar>): GodotError {
+    override fun _getData(rBuffer: NativePointer<UInt8>, rBytes: Int, rReceived: NativePointer<Int32>): GodotError {
         repeat(rBytes) { rBuffer[it] = stored[it] }
-        rReceived.pointed.value = rBytes
+        rReceived.value = rBytes
         return GodotError.OK
     }
 }
@@ -46,18 +48,18 @@ class OnePacketPeer : PacketPeerExtension() {
     val stored = mutableListOf<UByte>()
     private val packet = nativeHeap.allocArray<UByteVar>(PACKET_SIZE)
 
-    override fun _putPacket(buffer: CPointer<UByteVar>, bufferSize: Int): GodotError {
+    override fun _putPacket(buffer: NativePointer<UInt8>, bufferSize: Int): GodotError {
         repeat(bufferSize) { stored.add(buffer[it]) }
         return GodotError.OK
     }
 
     override fun _getPacket(
-        rBuffer: CPointer<CPointerVarOf<CPointer<UByteVar>>>,
-        rBufferSize: CPointer<IntVar>,
+        rBuffer: NativePointer<NativePointer<UInt8>>,
+        rBufferSize: NativePointer<Int32>,
     ): GodotError {
         repeat(PACKET_SIZE) { packet[it] = (it + 1).toUByte() }
-        rBuffer.pointed.value = packet
-        rBufferSize.pointed.value = PACKET_SIZE
+        rBuffer.value = packet.toNativePointer()
+        rBufferSize.value = PACKET_SIZE
         return GodotError.OK
     }
 
