@@ -97,6 +97,17 @@ class NativeStructureLayoutTest {
     }
 
     @Test
+    fun `an int or float field is read and written as its 4 bytes in C`() {
+        val ray = generated.getValue("PhysicsServer3DExtensionRayResult").toString()
+        val glyph = generated.getValue("Glyph").toString()
+
+        assertTrue(ray.contains("setInt(storage, 48, value)"), ray)
+        assertTrue(ray.contains("getInt(storage, 52)"), ray)
+        assertTrue(glyph.contains("getFloat(storage, 12)"), glyph)
+        assertTrue(glyph.contains("setFloat(storage, 20, value)"), glyph)
+    }
+
+    @Test
     fun `an enum field is read and written as a C int`() {
         val code = generated.getValue("CaretInfo").toString()
 

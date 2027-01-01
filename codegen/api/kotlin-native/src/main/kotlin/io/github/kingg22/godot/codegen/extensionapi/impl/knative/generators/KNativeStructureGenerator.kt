@@ -94,7 +94,12 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
             )
             .addProperties(
                 fields.map { field ->
-                    val type = typeResolver.resolve(field.type)
+                    // These are C declarations: `int` and `float` are 4 bytes here, not Godot's 8 byte int and float.
+                    val type = when (field.type) {
+                        "int" -> INT
+                        "float" -> FLOAT
+                        else -> typeResolver.resolve(field.type)
+                    }
                     val resolvedType = if (field.arraySize != null) {
                         context.classNameForOrDefault("Array", typedClass = true).parameterizedBy(type)
                     } else {
