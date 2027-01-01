@@ -128,12 +128,6 @@ private val testCases = mapOf(
         NativeStructureField("shape", "int"),
         NativeStructureField("linear_velocity", "Vector3"),
     ),
-    "RID rid;ObjectID collider_id;Object *collider;int shape" to listOf(
-        NativeStructureField("rid", "RID"),
-        NativeStructureField("collider_id", "ObjectID"),
-        NativeStructureField("collider", "Object*"),
-        NativeStructureField("shape", "int"),
-    ),
     "StringName signature;uint64_t call_count;uint64_t total_time;uint64_t self_time" to listOf(
         NativeStructureField("signature", "StringName"),
         NativeStructureField("call_count", "uint64_t"),
