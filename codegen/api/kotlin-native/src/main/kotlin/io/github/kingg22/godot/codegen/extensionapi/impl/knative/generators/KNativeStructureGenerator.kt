@@ -21,6 +21,7 @@ import io.github.kingg22.godot.codegen.types.C_STRUCT_VAR
 import io.github.kingg22.godot.codegen.types.C_STRUCT_VAR_TYPE
 import io.github.kingg22.godot.codegen.types.INTERPRET_C_POINTER
 import io.github.kingg22.godot.codegen.types.K_SUPPRESS
+import io.github.kingg22.godot.codegen.types.NATIVE_TYPE
 import io.github.kingg22.godot.codegen.utils.error
 import io.github.kingg22.godot.codegen.utils.logger
 
@@ -41,19 +42,10 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
     fun generateSpec(ns: ResolvedNativeStructure): TypeSpec? {
         val fields = ns.fields
 
-        // Determinar si la estructura puede ser CStructVar pura
-        val canBeCStructVar = canGenerateAsCStructVar(fields)
-
-        return if (canBeCStructVar) {
-            // ESTRATEGIA 1: CStructVar (compatible con cinterop)
-            if (ns.name == "ObjectID" || ns.name == "AudioFrame") return null
-            error(
-                "Generating CStructVar for ${ns.name} with fields: ${fields.joinToString { it.name }}, " +
-                    "must be defined in header file",
-            )
-        } else {
-            generateOpaqueWrapper(ns, fields)
-        }
+        // ObjectID is passed by value, so cinterop declares it (extension_api_native.h). The others are wrappers,
+        // which can be what a NativePointer points at.
+        if (ns.name == "ObjectID") return null
+        return generateOpaqueWrapper(ns, fields)
     }
 
     // ESTRATEGIA 2: Wrapper Opaco (para estructuras con tipos de API)
@@ -76,6 +68,7 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
                     .build(),
             )
             .superclass(C_STRUCT_VAR)
+            .addSuperinterface(NATIVE_TYPE)
             .addSuperclassConstructorParameter("handle.rawValue")
             .addProperty(
                 PropertySpec
@@ -166,28 +159,6 @@ class KNativeStructureGenerator(private val typeResolver: TypeResolver, private 
     }
 
     // HELPERS
-    context(_: Context, _: GDExtensionInterface?)
-    private fun canGenerateAsCStructVar(fields: List<NativeStructureField>): Boolean = fields.all { field ->
-        val type = field.type.removePrefix("const ").trim().removeSuffix("*").trim()
-
-        fun isPrimitiveCType(type: String): Boolean = type.lowercase() in setOf(
-            "int8_t", "uint8_t", "int16_t", "uint16_t",
-            "int32_t", "uint32_t", "int64_t", "uint64_t",
-            "float", "double", "bool",
-            "char", "short", "int", "long",
-            "size_t", "intptr_t", "uintptr_t",
-        )
-
-        fun isOpaquePointer(type: String): Boolean = type == "void" ||
-            (type.startsWith("GDExtension") && type.endsWith("Ptr")) ||
-            type.endsWith("*")
-
-        // Solo permitir primitivos, punteros opacos y tipos nativos conocidos
-        isPrimitiveCType(type) ||
-            isOpaquePointer(type) ||
-            isKnownNativeType(type)
-    }
-
     context(ctx: Context, extensionInterface: GDExtensionInterface?)
     private fun isKnownNativeType(type: String): Boolean {
         // Tipos que sabemos que son seguros para CStructVar

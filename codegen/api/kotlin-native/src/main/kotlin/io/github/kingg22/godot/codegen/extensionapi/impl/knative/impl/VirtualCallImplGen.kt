@@ -48,10 +48,9 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
 
     context(ctx: Context)
     private fun isArgSupported(arg: MethodArg): Boolean {
-        // Pointers to native structures have no read path yet.
-        val pointee = arg.type.replace("const ", "").replace("*", "").trim()
-        if (ctx.isNativeStructure(arg.type) || ctx.isNativeStructure(pointee)) return false
         val kotlinType = typeResolver.resolve(arg)
+        // A structure passed by value has no read path.
+        if (ctx.isNativeStructure(arg.type) && !kotlinType.isNativePointer()) return false
         return kotlinType.isNativePointer() ||
             primitiveKotlinToCVar(kotlinType) != null ||
             kotlinType == BOOLEAN ||
@@ -66,13 +65,10 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
     private fun isReturnSupported(rv: MethodReturn?): Boolean {
         val returnType = rv?.type ?: return true
         if (returnType == "void") return true
+        // Checked first: `const Glyph*` is a native structure too, but what travels is its address.
+        if (typeResolver.resolve(rv).isNativePointer()) return true
         if (ctx.isNativeStructure(returnType)) return false
         if (returnType == "Variant") return true
-        // extension_api.json only ever uses the plain "void*" string as a return type (unlike argument
-        // types, which also see "const void*") — confirmed against v4_7_1's 3 void*-returning virtuals
-        // (ScriptExtension._instance_create/_placeholder_instance_create,
-        // ScriptLanguageExtension._debug_get_stack_level_instance), so no "const " stripping needed here.
-        if (returnType == "void*") return true
         val kotlinType = typeResolver.resolve(rv)
         return primitiveKotlinToCVar(kotlinType) != null ||
             kotlinType == BOOLEAN ||
@@ -294,6 +290,15 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
     private fun buildReturnWrite(returnType: String, kotlinType: TypeName): CodeBlock = buildCodeBlock {
         val cVarType = primitiveKotlinToCVar(kotlinType)
         when {
+            // The engine's slot takes the address, `0` for NULL.
+            kotlinType.isNativePointer() -> addStatement(
+                "ret?.%M<%T>()?.%M?.%M = result.address",
+                cinteropReinterpret,
+                LONG_VAR,
+                cinteropPointed,
+                cinteropValue,
+            )
+
             kotlinType == BOOLEAN -> {
                 val toGdBoolMember = implPackageRegistry.memberNameForOrDefault("toGdBool", isExtension = true)
                 addStatement(
@@ -336,16 +341,6 @@ class VirtualCallImplGen(private val typeResolver: TypeResolver) {
                 C_OPAQUE_POINTER_VAR,
                 cinteropPointed,
                 cinteropValue,
-            )
-
-            // `result` is a OpaquePointer; the engine's slot takes the raw pointer, `NULL` for address 0.
-            returnType == "void*" -> addStatement(
-                "ret?.%M<%T>()?.%M?.%M = result.%M()",
-                cinteropReinterpret,
-                C_OPAQUE_POINTER_VAR,
-                cinteropPointed,
-                cinteropValue,
-                com.squareup.kotlinpoet.MemberName("io.github.kingg22.godot.api", "toCPointer", isExtension = true),
             )
 
             returnType == "Variant" -> {

@@ -200,8 +200,7 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
 
             // No method of the supported API versions does this. Returning one needs a decision on who owns and
             // frees the copy, so fail here instead of handing out memory that is already released.
-            ctx.isNativeStructure(returnType) && resolvedReturn != COPAQUE_POINTER &&
-                (resolvedReturn as? ParameterizedTypeName)?.rawType != C_POINTER ->
+            ctx.isNativeStructure(returnType) && !resolvedReturn.isNativePointer() ->
                 error("$className.${method.name} returns the native structure '$returnType' by value")
 
             else -> ReturnKind.SLOT

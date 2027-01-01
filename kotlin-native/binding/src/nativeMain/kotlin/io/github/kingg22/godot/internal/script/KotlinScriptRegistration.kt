@@ -179,6 +179,11 @@ public object KotlinScriptRegistration {
                         "_profiling_set_save_native_calls" as Any ->
                             ScriptLanguageExtensionVirtualCalls.profilingSetSaveNativeCalls
 
+                        "_profiling_get_accumulated_data" as Any ->
+                            ScriptLanguageExtensionVirtualCalls.profilingGetAccumulatedData
+
+                        "_profiling_get_frame_data" as Any -> ScriptLanguageExtensionVirtualCalls.profilingGetFrameData
+
                         "_frame" as Any -> ScriptLanguageExtensionVirtualCalls.frame
 
                         "_handles_global_class_type" as Any ->

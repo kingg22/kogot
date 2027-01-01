@@ -10,6 +10,8 @@ val COPAQUE_POINTER = ClassName("kotlinx.cinterop", "COpaquePointer")
 /** How the public API spells C's `void*`. */
 val OPAQUE_POINTER = ClassName("io.github.kingg22.godot.api", "OpaquePointer")
 
+val NATIVE_TYPE = ClassName("io.github.kingg22.godot.api", "NativeType")
+
 val NATIVE_POINTER_CLASS = ClassName("io.github.kingg22.godot.api", "NativePointer")
 
 /** The C primitives whose pointers the public API spells as `NativePointer<T>`, by their name in C. */

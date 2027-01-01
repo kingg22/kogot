@@ -31,7 +31,7 @@ private val PRIMITIVE_TYPES = PRIMITIVE_NUMERIC_TYPES + setOf(
  *
  * ## Pointer strategy
  * - Opaque handle types (GDExtensionObjectPtr, etc.) → `COpaquePointer` (nullable)
- * - Typed pointers to known Godot classes → `CPointer<T>` where T is the generated class
+ * - Pointers to native structures → `NativePointer<T>`, where T is the generated structure
  * - Other primitive pointers (double*, etc.) → `CPointer<DoubleVar>`, etc.
  * - int*, uint8_t*, float* → `NativePointer<Int32>`, `NativePointer<UInt8>`, `NativePointer<Float32>`
  * - void* → `OpaquePointer`
@@ -117,11 +117,8 @@ class KotlinNativeTypeResolver : TypeResolver {
                 C_POINTER.parameterizedBy(varType)
             }
 
-            // 4. Estructuras C nativas (definidas en .def) → CPointer<T>?
-            isNativeStruct(inner) -> {
-                val structType = resolveNativeStruct(inner)
-                C_POINTER.parameterizedBy(structType)
-            }
+            // 4. Native structures → NativePointer<T>
+            isNativeStruct(inner) -> NATIVE_POINTER_CLASS.parameterizedBy(resolveNativeStruct(inner))
 
             // 5. Clases Godot (builtin o engine) → COpaquePointer?
             // NO USAR CPointer<GeneratedClass> porque no heredan CPointed

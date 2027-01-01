@@ -1,6 +1,7 @@
 package io.github.kingg22.godot.internal.script
 
 import io.github.kingg22.godot.api.GodotError
+import io.github.kingg22.godot.api.NativePointer
 import io.github.kingg22.godot.api.OpaquePointer
 import io.github.kingg22.godot.api.builtin.GodotArray
 import io.github.kingg22.godot.api.builtin.GodotString
@@ -24,7 +25,6 @@ import io.github.kingg22.godot.internal.binding.createInstanceFunc
 import io.github.kingg22.godot.internal.script.KotlinScriptRegistry.KOTLIN_SCRIPT_EXTENSION
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointer
-import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.nativeHeap
 import kotlinx.cinterop.ptr
@@ -193,12 +193,14 @@ public class KotlinScriptLanguage : ScriptLanguageExtension() {
     // Required (GDVIRTUAL2R_REQUIRED, unlike the rest of this block): 0 means "no profiling data
     // available", the same answer `_profilingStart`/`_profilingStop` being no-ops already implies.
     override fun _profilingGetAccumulatedData(
-        infoArray: CPointer<ScriptLanguageExtensionProfilingInfo>,
+        infoArray: NativePointer<ScriptLanguageExtensionProfilingInfo>,
         infoMax: Int,
     ): Int = 0
 
-    override fun _profilingGetFrameData(infoArray: CPointer<ScriptLanguageExtensionProfilingInfo>, infoMax: Int): Int =
-        0
+    override fun _profilingGetFrameData(
+        infoArray: NativePointer<ScriptLanguageExtensionProfilingInfo>,
+        infoMax: Int,
+    ): Int = 0
 
     override fun _frame() {}
 
