@@ -1,8 +1,6 @@
 package io.github.kingg22.godot.codegen.extensionapi.impl.knative.generators
 
 import com.squareup.kotlinpoet.BOOLEAN
-import com.squareup.kotlinpoet.CodeBlock
-import com.squareup.kotlinpoet.FLOAT
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.KModifier
@@ -12,16 +10,18 @@ import com.squareup.kotlinpoet.TypeSpec
 import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.TypeResolver
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.BuiltinClassImplGen
-import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.Vector2KotlinMath
+import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.ValueClassDefinition
 import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.buildLayoutConstants
+import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.isValueClass
+import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.valueClassDefinition
 import io.github.kingg22.godot.codegen.extensionapi.resolver.addKdocIfPresent
 import io.github.kingg22.godot.codegen.extensionapi.resolver.experimentalApiAnnotation
 import io.github.kingg22.godot.codegen.models.extensionapi.BuiltinClass
 import io.github.kingg22.godot.codegen.models.extensionapi.domain.ResolvedBuiltinClass
 
 /**
- * `Vector2` as a `value class` over its 8 bytes: construction, operators and math run in Kotlin
- * (see [Vector2KotlinMath]) with no allocation and no call into the engine. Only single precision fits in a `Long`.
+ * Generates the builtins that are a `value class` over a `Long`, each described by a [ValueClassDefinition]:
+ * construction, operators and methods run in Kotlin with no allocation and no call into the engine.
  */
 class ValueClassGenerator(
     private val typeResolver: TypeResolver,
@@ -32,14 +32,15 @@ class ValueClassGenerator(
 ) {
     /** Whether [builtinClass] is generated here instead of as a pointer backed class. */
     context(context: Context)
-    fun handles(builtinClass: ResolvedBuiltinClass): Boolean =
-        builtinClass.name == "Vector2" && !context.isDoublePrecision
+    fun handles(builtinClass: ResolvedBuiltinClass): Boolean = isValueClass(builtinClass.name)
 
     context(context: Context)
     fun generate(builtinClass: ResolvedBuiltinClass): TypeSpec {
         val raw = builtinClass.raw
         val name = builtinClass.name
         val type = context.classNameForOrDefault(name)
+        val definition = definitionOf(builtinClass)
+        val storage = definition.storage
 
         val classBuilder = TypeSpec
             .classBuilder(type.simpleName)
@@ -54,57 +55,22 @@ class ValueClassGenerator(
                     .build(),
             )
             .addProperty(PropertySpec.builder("bits", LONG, KModifier.PRIVATE).initializer("bits").build())
-
-        raw.members.forEach { member ->
-            val shift = if (member.name == "x") "(bits ushr 32)" else "bits"
-            classBuilder.addProperty(
-                PropertySpec
-                    .builder(member.name, FLOAT)
-                    .addKdocIfPresent(member)
-                    .getter(FunSpec.getterBuilder().addStatement("return Float.fromBits(%L.toInt())", shift).build())
-                    .build(),
-            )
-        }
+            .addProperties(storage.properties(builtinClass))
 
         builtinClass.constructors.filter { it.raw != null }.forEach { ctor ->
-            val parameters = ctor.arguments.map { methodGen.buildParameter(it) }
-            val delegation = when (ctor.arguments.map { it.type }) {
-                emptyList<String>() -> "0L"
-                listOf(name) -> "from.bits"
-                listOf("${name}i") -> "pack(from.x.toFloat(), from.y.toFloat())"
-                listOf("float", "float") -> "pack(x.toFloat(), y.toFloat())"
-                else -> error("No Kotlin body for the constructor $name(${ctor.argumentTypes})")
-            }
+            val delegation = storage.delegation(name, ctor.arguments.map { it.type })
+                ?: error("No Kotlin body for the constructor $name(${ctor.argumentTypes})")
             classBuilder.addFunction(
                 FunSpec
                     .constructorBuilder()
                     .addKdocIfPresent(ctor.raw!!)
-                    .addParameters(parameters)
+                    .addParameters(ctor.arguments.map { methodGen.buildParameter(it) })
                     .callThisConstructor(delegation)
                     .build(),
             )
         }
-        classBuilder.addFunction(
-            FunSpec
-                .constructorBuilder()
-                .addKdoc("A vector from two `Float` components, the engine's precision.")
-                .addParameter("x", FLOAT)
-                .addParameter("y", FLOAT)
-                .callThisConstructor("pack(x, y)")
-                .build(),
-        )
-        classBuilder.addFunction(
-            FunSpec
-                .builder("copy")
-                .addKdoc("A copy of this vector with the given components replaced.")
-                .addParameter(parameter("x", "this.x"))
-                .addParameter(parameter("y", "this.y"))
-                .returns(type)
-                .addStatement("return %T(x, y)", type)
-                .build(),
-        )
-
-        classBuilder.addFunctions(operators(builtinClass))
+        classBuilder.addFunctions(storage.extraMembers(type))
+        classBuilder.addFunctions(operators(builtinClass, definition))
         classBuilder.addFunction(
             FunSpec
                 .builder("toString")
@@ -115,16 +81,16 @@ class ValueClassGenerator(
         )
 
         val (static, instance) = raw.methods.partition { it.isStatic }
-        classBuilder.addFunctions(instance.map { method(it, name) })
-        classBuilder.addFunction(body.buildValueWriter(builtinClass, valueClass = true))
+        classBuilder.addFunctions(instance.map { method(it, definition) })
+        classBuilder.addFunction(storage.writer(body, builtinClass))
         classBuilder.addFunction(body.buildValueAllocator(builtinClass))
         classBuilder.addFunction(
             FunSpec
                 .builder("toPtrcallSlot")
                 .addModifiers(KModifier.INTERNAL)
-                .addKdoc("This value as the 8 bytes the engine reads, `x` in the low half.")
+                .addKdoc("%L", storage.toSlotKdoc)
                 .returns(LONG)
-                .addStatement("return bits.rotateLeft(32)")
+                .addCode(storage.toSlot)
                 .build(),
         )
 
@@ -141,19 +107,10 @@ class ValueClassGenerator(
                     .build(),
             )
         }
-        companion.addFunction(
-            FunSpec
-                .builder("pack")
-                .addModifiers(KModifier.PRIVATE)
-                .addParameter("x", FLOAT)
-                .addParameter("y", FLOAT)
-                .returns(LONG)
-                .addStatement("return (x.toRawBits().toLong() shl 32) or (y.toRawBits().toLong() and 0xFFFFFFFFL)")
-                .build(),
-        )
-        companion.addFunctions(static.map { method(it, name) })
-        companion.addFunctions(Vector2KotlinMath.helpers.map(::helper))
-        companion.addFunction(body.buildValueReader(builtinClass, valueClass = true))
+        companion.addFunctions(storage.companionMembers())
+        companion.addFunctions(static.map { method(it, definition) })
+        companion.addFunctions(definition.helpers)
+        companion.addFunction(storage.reader(body, builtinClass))
         companion.addFunction(
             FunSpec
                 .builder("fromPtrcallSlot")
@@ -161,7 +118,7 @@ class ValueClassGenerator(
                 .addKdoc("The value the engine wrote into an 8-byte return slot.")
                 .addParameter("slot", LONG)
                 .returns(type)
-                .addStatement("return %T(slot.rotateLeft(32))", type)
+                .addCode(storage.fromSlot(type))
                 .build(),
         )
         classBuilder.addType(companion.build())
@@ -172,75 +129,68 @@ class ValueClassGenerator(
 
     /** The file scoped function pointers of the operators that still go to the engine. */
     context(_: Context)
-    fun fptrProperties(builtinClass: ResolvedBuiltinClass): List<PropertySpec> =
-        body.buildOperatorFptrProperties(builtinClass.name, engineOperators(builtinClass))
-
-    private fun engineOperators(builtinClass: ResolvedBuiltinClass): List<BuiltinClass.Operator> =
-        builtinClass.raw.operators.filter {
-            it.name != "==" && it.name != "!=" && it.name !in ORDERING && key(it) !in Vector2KotlinMath.operators
+    fun fptrProperties(builtinClass: ResolvedBuiltinClass): List<PropertySpec> {
+        val kotlin = kotlinOperators(definitionOf(builtinClass))
+        val engine = builtinClass.raw.operators.filter {
+            it.name !in EQUALITY && it.name !in ORDERING && key(it) !in kotlin
         }
+        return body.buildOperatorFptrProperties(builtinClass.name, engine)
+    }
+
+    context(_: Context)
+    private fun definitionOf(builtinClass: ResolvedBuiltinClass): ValueClassDefinition =
+        valueClassDefinition(builtinClass.name) ?: error("No value class for ${builtinClass.name}")
+
+    context(context: Context)
+    private fun kotlinOperators(definition: ValueClassDefinition) = definition.operators(context.isDoublePrecision)
 
     private fun key(operator: BuiltinClass.Operator) = "${operator.name} ${operator.rightType.orEmpty()}"
 
-    context(_: Context)
-    private fun method(method: BuiltinClass.BuiltinMethod, className: String): FunSpec {
-        val kotlin = Vector2KotlinMath.methods[method.name]
-            ?: error("No Kotlin body for $className.${method.name}")
-        return methodGen.buildMethod(method, className, codeBody = code(kotlin))
+    context(context: Context)
+    private fun method(method: BuiltinClass.BuiltinMethod, definition: ValueClassDefinition): FunSpec {
+        val kotlin = definition.methods(context.isDoublePrecision)[method.name]
+            ?: error("No Kotlin body for ${definition.godotName}.${method.name}")
+        return methodGen.buildMethod(method, definition.godotName, codeBody = kotlin)
     }
 
     context(context: Context)
-    private fun operators(builtinClass: ResolvedBuiltinClass): List<FunSpec> {
+    private fun operators(builtinClass: ResolvedBuiltinClass, definition: ValueClassDefinition): List<FunSpec> {
         val type = context.classNameForOrDefault(builtinClass.name)
-        var comparisonGenerated = false
-        return builtinClass.raw.operators.mapNotNull { operator ->
-            // `==` is the equality of the value class, over the bits of both components.
-            if (operator.name == "==" || operator.name == "!=") return@mapNotNull null
-            if (operator.name in ORDERING) {
-                if (comparisonGenerated) return@mapNotNull null
-                comparisonGenerated = true
-                return@mapNotNull FunSpec
-                    .builder("compareTo")
-                    .addModifiers(KModifier.OPERATOR)
-                    .addParameter("other", type)
-                    .returns(INT)
-                    .addCode(code(Vector2KotlinMath.operators.getValue("< ${builtinClass.name}")))
-                    .build()
-            }
-            val kotlinName = NativeBuiltinClassGenerator.OPERATOR_MAP.getValue(operator.name)
+        val kotlin = kotlinOperators(definition)
+        // `==` is the equality of the value class, over its bits.
+        val (ordering, others) = builtinClass.raw.operators
+            .filter { it.name !in EQUALITY }
+            .partition { it.name in ORDERING }
+
+        val compareTo = ordering.firstOrNull()?.let {
+            FunSpec
+                .builder("compareTo")
+                .addModifiers(KModifier.OPERATOR)
+                .addParameter("other", type)
+                .returns(INT)
+                .addCode(kotlin.getValue("< ${builtinClass.name}"))
+                .build()
+        }
+        val functions = others.map { operator ->
             val returns = typeResolver.resolve(operator.returnType)
             FunSpec
-                .builder(kotlinName)
+                .builder(NativeBuiltinClassGenerator.OPERATOR_MAP.getValue(operator.name))
                 .addKdocIfPresent(operator)
                 .addModifiers(KModifier.OPERATOR)
                 .returns(returns)
                 .apply { operator.rightType?.let { addParameter("other", typeResolver.resolve(it)) } }
-                .addCode(
-                    Vector2KotlinMath.operators[key(operator)]?.let(::code)
-                        ?: body.buildValueEngineOperator(operator, returns == BOOLEAN),
-                )
+                .addCode(kotlin[key(operator)] ?: body.buildValueEngineOperator(operator, returns == BOOLEAN))
                 .build()
         }
+        // `compareTo` takes the place of the first ordering operator of the API.
+        val position = builtinClass.raw.operators
+            .filter { it.name !in EQUALITY }
+            .indexOfFirst { it.name in ORDERING }
+        return if (compareTo == null) functions else functions.toMutableList().apply { add(position, compareTo) }
     }
 
-    private fun parameter(name: String, default: String) = com.squareup.kotlinpoet.ParameterSpec
-        .builder(name, FLOAT)
-        .defaultValue("%L", default)
-        .build()
-
-    /** Kotlin source as a body: `%` escaped and spaces non wrapping, so KotlinPoet emits it as written. */
-    private fun code(source: String): CodeBlock =
-        CodeBlock.of(source.trimIndent().replace("%", "%%").replace(" ", "·") + "\n")
-
-    private fun helper(helper: Vector2KotlinMath.Helper): FunSpec = FunSpec
-        .builder(helper.name)
-        .addModifiers(KModifier.PRIVATE)
-        .apply { helper.parameters.forEach { addParameter(it, FLOAT) } }
-        .returns(if (helper.returnsBoolean) BOOLEAN else FLOAT)
-        .addCode(code(helper.body))
-        .build()
-
     private companion object {
+        val EQUALITY = setOf("==", "!=")
         val ORDERING = setOf("<", "<=", ">", ">=")
     }
 }

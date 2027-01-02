@@ -195,8 +195,8 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
         val kind = when {
             returnType == null || resolvedReturn == null -> ReturnKind.VOID
 
-            // Only the single precision value builtin fits the slot: with doubles it is a pointer backed class.
-            returnType in VALUE_BUILTINS -> if (ctx.isDoublePrecision) ReturnKind.BUFFER else ReturnKind.SLOT
+            // Only a value class fits the slot; the other value builtins are read out of a buffer.
+            returnType in VALUE_BUILTINS -> if (isValueClass(returnType)) ReturnKind.SLOT else ReturnKind.BUFFER
 
             isBuiltinInstance(returnType, resolvedReturn) -> ReturnKind.INSTANCE
 
@@ -358,7 +358,7 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
         val safeCall = if (arg.isNullable) "?" else ""
 
         return when {
-            arg.type in VALUE_BUILTINS && !ctx.isDoublePrecision ->
+            isValueClass(arg.type) ->
                 Slot(CodeBlock.of("%N.toPtrcallSlot()", name))
 
             kotlinType == BOOLEAN -> Slot(CodeBlock.of("if·(%N)·1L·else·0L", name))

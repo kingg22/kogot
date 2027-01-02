@@ -5,6 +5,7 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.TypeName
 import io.github.kingg22.godot.codegen.extensionapi.Context
+import io.github.kingg22.godot.codegen.extensionapi.impl.knative.impl.ValueClassDefinition.Companion.VALUE_CLASSES
 import io.github.kingg22.godot.codegen.types.*
 
 /**
@@ -12,7 +13,16 @@ import io.github.kingg22.godot.codegen.types.*
  * exposing a pointer to Kotlin-owned memory, so their representation can stop being pointer backed.
  * See `docs/value-types-design.md`.
  */
-internal val VALUE_BUILTINS = setOf("Vector2")
+internal val VALUE_BUILTINS: Set<String> = VALUE_CLASSES.mapTo(mutableSetOf()) { it.godotName }
+
+/** The definition of [godotName] when this build generates it as a `value class`. */
+context(ctx: Context)
+internal fun valueClassDefinition(godotName: String): ValueClassDefinition? =
+    VALUE_CLASSES.firstOrNull { it.godotName == godotName && it.isSupported(ctx.isDoublePrecision) }
+
+/** Whether [godotName] is generated as a `value class` over a `Long`, so it also travels in a ptrcall slot. */
+context(_: Context)
+internal fun isValueClass(godotName: String): Boolean = valueClassDefinition(godotName) != null
 
 /** Stack buffer for one value of [godotName], sized and aligned as the engine lays it out. Needs a `memScoped`. */
 context(ctx: Context)
@@ -34,5 +44,7 @@ internal fun valueBuiltinBuffer(godotName: String): CodeBlock {
 internal val cinteropPointerPlus = MemberName("kotlinx.cinterop", "plus", true)
 
 /** The Godot name of [type] when it is one of [VALUE_BUILTINS]. */
-internal fun valueBuiltinName(type: TypeName): String? =
-    (type as? ClassName)?.simpleName?.takeIf { it in VALUE_BUILTINS }
+internal fun valueBuiltinName(type: TypeName): String? {
+    val simpleName = (type as? ClassName)?.simpleName ?: return null
+    return VALUE_CLASSES.firstOrNull { it.kotlinName == simpleName }?.godotName
+}

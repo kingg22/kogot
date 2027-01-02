@@ -80,6 +80,16 @@ How that splits between allocations, call marshalling and GC is not measured her
 
 Only `Vector2` changed. Code that works with `Vector3`, `Color`, `Transform2D` or any other builtin still allocates.
 
+## `Vector2i` and `RID` generated as value classes
+
+2027-01-01, Apple M5, official Godot 4.7.2 headless, kogot **debug** test library (so only before/after compares),
+one machine, 200 000 iterations, three runs each. The probes are not part of the repository.
+
+| Loop body | Before | After |
+|---|---|---|
+| `acc = acc + Vector2i(i, 1); sum += acc.x` | ~2 050 ns | ~33 ns |
+| `node.getCanvasItem().isValid()` (engine call returning a `RID`) | ~910 ns | ~99 ns |
+
 ## Bunnymark
 
 The five benchmarks of `utopia-rise/godot-kotlin-jvm` (`harness/bunnymark`, MIT): GDScript originals in
