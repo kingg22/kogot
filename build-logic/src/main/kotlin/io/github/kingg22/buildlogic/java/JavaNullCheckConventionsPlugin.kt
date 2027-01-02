@@ -5,9 +5,11 @@ import net.ltgt.gradle.nullaway.NullAwayExtension
 import net.ltgt.gradle.nullaway.nullaway
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
+import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
 
 @Suppress("unused")
@@ -19,15 +21,17 @@ class JavaNullCheckConventionsPlugin : Plugin<Project> {
             apply("net.ltgt.nullaway")
         }
 
+        val libs = target.extensions.getByType<VersionCatalogsExtension>().named("libs")
+
         target.dependencies {
             // Some source of nullability annotations; JSpecify recommended,
             // but others supported as well.
             "api"("org.jspecify:jspecify:1.0.0")
 
-            "errorprone"("com.uber.nullaway:nullaway:0.13.4")
+            "errorprone"(libs.findLibrary("nullaway").get())
 
             // Required, but disable checks for this plugin
-            "errorprone"("com.google.errorprone:error_prone_core:2.49.0")
+            "errorprone"(libs.findLibrary("errorprone-core").get())
         }
 
         target.extensions.configure<NullAwayExtension> {
