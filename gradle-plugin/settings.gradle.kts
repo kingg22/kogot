@@ -12,6 +12,9 @@ pluginManagement {
         maven("https://redirector.kotlinlang.org/maven/bootstrap") {
             mavenContent { includeVersionByRegex("org\\.jetbrains\\.kotlin.*", ".*", ".*-dev-.*") }
         }
+        maven("https://redirector.kotlinlang.org/maven/dev") {
+            mavenContent { includeVersionByRegex("org\\.jetbrains\\.kotlin.*", ".*", ".*-dev-.*") }
+        }
     }
 }
 
@@ -31,6 +34,9 @@ dependencyResolutionManagement {
         }
         // Kotlin bootstrap builds (kogot tracks a 2.5.20-dev compiler for the compiler-plugin-api artifact).
         maven("https://redirector.kotlinlang.org/maven/bootstrap") {
+            mavenContent { includeVersionByRegex("org\\.jetbrains\\.kotlin.*", ".*", ".*-dev-.*") }
+        }
+        maven("https://redirector.kotlinlang.org/maven/dev") {
             mavenContent { includeVersionByRegex("org\\.jetbrains\\.kotlin.*", ".*", ".*-dev-.*") }
         }
     }

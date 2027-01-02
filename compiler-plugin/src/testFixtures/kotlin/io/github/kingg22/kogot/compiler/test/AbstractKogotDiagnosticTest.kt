@@ -5,8 +5,8 @@ import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.test.FirParser
 import org.jetbrains.kotlin.test.builders.TestConfigurationBuilder
-import org.jetbrains.kotlin.test.directives.CodegenTestDirectives
 import org.jetbrains.kotlin.test.directives.FirDiagnosticsDirectives
+import org.jetbrains.kotlin.test.directives.JvmCodegenDirectives
 import org.jetbrains.kotlin.test.directives.JvmEnvironmentConfigurationDirectives
 import org.jetbrains.kotlin.test.directives.model.RegisteredDirectives
 import org.jetbrains.kotlin.test.model.TestFile
@@ -35,7 +35,7 @@ open class AbstractKogotDiagnosticTest : AbstractFirPhasedDiagnosticTest(FirPars
         defaultDirectives {
             +FirDiagnosticsDirectives.DISABLE_GENERATED_FIR_TAGS
             +JvmEnvironmentConfigurationDirectives.FULL_JDK
-            +CodegenTestDirectives.IGNORE_DEXING // Avoids loading R8 from the classpath.
+            +JvmCodegenDirectives.IGNORE_DEXING // Avoids loading R8 from the classpath.
         }
         useConfigurators(::KogotPluginConfigurator)
         useAdditionalSourceProviders(::GodotApiSourceProvider)
