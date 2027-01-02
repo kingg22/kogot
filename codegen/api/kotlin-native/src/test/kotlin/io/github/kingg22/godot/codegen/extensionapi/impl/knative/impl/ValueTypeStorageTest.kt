@@ -77,8 +77,8 @@ class ValueTypeStorageTest {
         assertTrue(code.contains("used after close()"), code)
         assertTrue(code.contains("get() = storage == null"), code)
         assertTrue(close.contains("val owned = storage ?: return"), close)
-        assertTrue(close.contains("if (!borrowed)"), close)
-        assertTrue(close.contains("storage = null"), close)
+        // A borrowed wrapper must keep its storage: dropping it stays inside the guard.
+        assertTrue(Regex("if \\(!borrowed\\) \\{[^}]*storage = null[^}]*\\}").containsMatchIn(close), close)
     }
 
     @Test

@@ -119,4 +119,17 @@ class EngineMethodPtrcallTest {
         assertTrue(code.contains("retPtr, 1u,"), code)
         assertTrue(code.contains("Vector2.readFrom(retPtr)"), code)
     }
+
+    @Test
+    fun `a vararg method closes each temporary it creates, also when reading an argument pointer throws`() {
+        val method = Json.decodeFromString<EngineClass.ClassMethod>(
+            """{"name": "m", "is_const": false, "is_vararg": true, "is_static": false, "is_virtual": false,
+                "hash": 1, "arguments": [{"name": "a0", "type": "StringName"}]}""",
+        )
+        val code = context(testContext) { generator.buildMethodBody(method, "Node") }.toString()
+
+        assertTrue(code.contains("().use { retPtr ->"), code)
+        assertTrue(code.contains(".use { fixedArg0Variant ->"), code)
+        assertFalse(code.contains("close()"), code)
+    }
 }

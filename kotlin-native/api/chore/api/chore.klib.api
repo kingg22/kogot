@@ -58,6 +58,8 @@ abstract interface io.github.kingg22.godot.api/GodotEnum { // io.github.kingg22.
 abstract interface io.github.kingg22.godot.api/GodotNative { // io.github.kingg22.godot.api/GodotNative|null[0]
     abstract val rawPtr // io.github.kingg22.godot.api/GodotNative.rawPtr|{}rawPtr[0]
         abstract fun <get-rawPtr>(): kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed> // io.github.kingg22.godot.api/GodotNative.rawPtr.<get-rawPtr>|<get-rawPtr>(){}[0]
+    open val isClosed // io.github.kingg22.godot.api/GodotNative.isClosed|{}isClosed[0]
+        open fun <get-isClosed>(): kotlin/Boolean // io.github.kingg22.godot.api/GodotNative.isClosed.<get-isClosed>|<get-isClosed>(){}[0]
 }
 
 final value class <#A: io.github.kingg22.godot.api/GodotEnum & kotlin/Enum<#A>> io.github.kingg22.godot.api/EnumMask : io.github.kingg22.godot.api/GodotEnum { // io.github.kingg22.godot.api/EnumMask|null[0]

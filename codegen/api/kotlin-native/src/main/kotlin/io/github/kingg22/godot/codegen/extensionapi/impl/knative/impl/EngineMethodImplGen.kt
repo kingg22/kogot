@@ -452,13 +452,14 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
 
             beginControlFlow("%M", memScoped)
 
-            // Return buffer - always allocate as Variant for vararg calls
-            addStatement("val retPtr = %T()", ctx.classNameForOrDefault("Variant"))
+            // Every temporary is closed on every path: an argument already closed by the caller throws when its
+            // pointer is read, and checkCallError throws on a bad call.
+            beginControlFlow("%T().use·{ retPtr ->", ctx.classNameForOrDefault("Variant"))
 
             // Materialize a named, closeable local for every fixed argument's Variant wrapper
             val fixedArgLocals = arguments.mapIndexed { index, arg ->
                 val localName = "fixedArg${index}Variant"
-                addStatement("val %N = %L", localName, argVariantConstructorExpression(arg))
+                beginControlFlow("%L.use·{ %N ->", argVariantConstructorExpression(arg), localName)
                 localName
             }
 
@@ -476,26 +477,14 @@ class EngineMethodImplGen(private val typeResolver: TypeResolver) {
                 addStatement("rRet = retPtr.rawPtr,")
             }
             addStatement(")")
-
-            fixedArgLocals.forEach { addStatement("%N.close()", it) }
-
-            // retPtr must be closed on every path, including checkCallError throwing on a bad call
-            // error, so the read (and the return, when there is one) both happen inside the try.
-            beginControlFlow("try")
             addStatement("%M(%S, error)", checkCallError, "${method.name} of $className")
 
             // Return value handling - use Variant converter methods for vararg return
             if (hasReturn && kotlinReturnType != null) {
-                addStatement(
-                    "val result = %L",
-                    buildReturnReadOfVariant(returnType, kotlinReturnType, setterMode = true),
-                )
-                addStatement("return result")
+                addStatement("%L", buildReturnReadOfVariant(returnType, kotlinReturnType, setterMode = true))
             }
-            nextControlFlow("finally")
-            addStatement("retPtr.close()")
-            endControlFlow()
 
+            repeat(fixedArgLocals.size + 1) { endControlFlow() }
             endControlFlow()
         }
     }
