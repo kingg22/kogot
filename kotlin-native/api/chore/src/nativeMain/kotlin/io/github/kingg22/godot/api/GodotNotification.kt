@@ -9,6 +9,11 @@ package io.github.kingg22.godot.api
  * object through [_notification] — most importantly `GodotObject.NOTIFICATION_PREDELETE`, sent right
  * before the object is freed.
  *
+ * One exception: an object built from Kotlin with its constructor (`MyNode()`) does **not** deliver
+ * `GodotObject.NOTIFICATION_POSTINITIALIZE` here. It is sent before the Kotlin class has run its initializers, to the
+ * engine half of the object only. An object the engine creates (a scene, `ClassDB.instantiate`, GDScript) does deliver
+ * it, so set up state in `init`, which runs on both paths, instead of relying on that notification.
+ *
  * Kotlin/Native's GC will eventually reclaim Kotlin objects, but Godot has no GC and tears the engine
  * down first, so any native handle a class holds for its whole lifetime — a builtin like
  * `StringName` / `Signal` / `Callable`, or a manually created
