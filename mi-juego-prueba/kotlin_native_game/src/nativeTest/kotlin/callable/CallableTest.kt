@@ -10,7 +10,6 @@ import io.github.kingg22.godot.api.builtin.Vector2
 import io.github.kingg22.godot.api.builtin.getValue
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.Node
-import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ObjectBinding
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -67,7 +66,7 @@ class CallableTest {
 
     @Test
     fun exportMethodIsCalledByNameThroughTheEngine() {
-        val probe = instantiate<CallableProbe>()
+        val probe = CallableProbe()
         "addTwo".toStringName().use { name ->
             probe.call(name, 3L, 4).use { assertEquals(7L, it.toIntOrNull(), "addTwo returned $it") }
         }

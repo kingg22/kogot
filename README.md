@@ -77,7 +77,7 @@ public open class Node : GodotObject {
 ## User Annotations
 
 ```kotlin
-// No constructor parameters: Godot creates the object. From Kotlin, use instantiate<MyNode>().
+// No constructor parameters: Godot creates the object. From Kotlin, call the constructor: MyNode().
 @Godot class MyNode : Node() {
     @Export var health: Int = 100
 

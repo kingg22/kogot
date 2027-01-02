@@ -27,7 +27,7 @@ Un registro único de identidad (`kotlin-native/binding/.../internal/binding/Obj
 `object_get_instance_binding`, con `create_callback`/`free_callback` reales (antes los tres callbacks
 eran `null` en todos los call sites):
 
-- **Identidad**: `castTo`/`castToOrNull`/`GD.load`/`instantiate<T>()` resuelven todos el mismo slot;
+- **Identidad**: `castTo`/`castToOrNull`/`GD.load` y las lecturas desde `Variant` resuelven todos el mismo slot;
   nunca se fabrica una segunda instancia Kotlin para el mismo puntero nativo. La referencia guardada es
   `WeakReference` — para una clase de usuario el StableRef real ya lo sostiene `object_set_instance`
   (obligatorio para ClassDB), así que el mirror puede ser débil sin riesgo; para un wrapper puramente de
@@ -176,7 +176,7 @@ instancia, la instancia mantiene su referencia sobre el objeto). Se resolvió co
   **débil** cuando es 1 (solo queda la referencia de la propia instancia: si Kotlin ya no la usa, el GC puede
   recogerla, su `Cleaner` devuelve la referencia y el motor libera el objeto). Lo actualizan el `reference_func` /
   `unreference_func` de la clase, que Godot llama en las transiciones 1↔2, desde cualquier thread.
-- **Creación desde Kotlin** (`createInstanceFromKotlin`, usada por `instantiate<T>()`, el lenguaje de script, el
+- **Creación desde Kotlin** (`createInstanceFromKotlin`, usada por el lenguaje de script, el
   loader, el saver y `_load`): devuelve la instancia canónica (nunca un segundo wrapper) y devuelve la referencia de
   creación. El loader y el saver ya no liberan una referencia a mano al desregistrarse (sería una doble liberación).
 - La script instance guarda a su dueño como puntero, no como wrapper (el wrapper poseía una referencia y lo mantenía

@@ -3,7 +3,6 @@
 package io.github.kingg22.godot.test.forcedfree
 
 import io.github.kingg22.godot.api.core.refcounted.Resource
-import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ObjectBinding
 import io.github.kingg22.godot.test.downcast.DowncastResource
@@ -24,7 +23,7 @@ class ForcedFreeTest {
 
     @Test
     fun godotRefCountedDestroyedByTheEngineIsNoLongerOwed() {
-        val resource = instantiate<DowncastResource>()
+        val resource = DowncastResource()
         kept += resource
         ObjectBinding.destroyRaw(resource.rawPtr)
     }

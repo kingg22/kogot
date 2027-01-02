@@ -16,7 +16,6 @@ import io.github.kingg22.godot.api.core.node.Sprite2D
 import io.github.kingg22.godot.api.core.refcounted.RandomNumberGenerator
 import io.github.kingg22.godot.api.core.refcounted.Texture2D
 import io.github.kingg22.godot.api.singleton.ResourceLoader
-import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.math.PI
 import kotlin.math.abs
@@ -286,7 +285,7 @@ private fun Motion.step(screen: Vector2, delta: Double, bounce: RandomNumberGene
 
     @ExportMethod
     fun add_bunny() {
-        val bunny: BunnyKogot = instantiate()
+        val bunny = BunnyKogot()
         bunny.texture = bunnyTexture
         bunnies.addChild(node = bunny)
         bunny.position = Vector2(screenSize.x / 2, screenSize.y / 2)

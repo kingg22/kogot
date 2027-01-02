@@ -9,7 +9,6 @@ import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.core.node.Label
 import io.github.kingg22.godot.api.core.refcounted.Script
 import io.github.kingg22.godot.api.utils.GD
-import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.load
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -35,7 +34,7 @@ class ConstructionTest {
 
     @Test
     fun nestedConstructionsKeepTheirOwnNativeObjects() {
-        val parent = instantiate<ConstructionParent>()
+        val parent = ConstructionParent()
         try {
             assertEquals("ConstructionParent", parent.getClass())
             assertEquals(parent.getInstanceId(), parent.idBefore)
@@ -52,7 +51,7 @@ class ConstructionTest {
 
     @Test
     fun instantiatedObjectKeepsItsKotlinIdentity() {
-        val child = instantiate<ConstructionChild>()
+        val child = ConstructionChild()
         val holder = Node()
         try {
             holder.addChild(node = child)

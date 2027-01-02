@@ -108,7 +108,7 @@ private fun bindInstance(instance: GodotObject, base: GDExtensionObjectPtr, clas
         ObjectBinding.setInstanceBindingRaw(
             pO = base,
             pToken = BindingProcAddressHolder.library,
-            // Mirrors `instance` for castTo/GD.load/instantiate<T>() lookups (issue #114). The instance's
+            // Mirrors `instance` for castTo/GD.load/Variant lookups (issue #114). The instance's
             // lifetime is governed by the InstanceHandle registered above, so this mirror is weak.
             pBinding = wrapForEagerBinding(instance),
             pCallbacks = cValue<GDExtensionInstanceBindingCallbacks> {
@@ -123,7 +123,7 @@ private fun bindInstance(instance: GodotObject, base: GDExtensionObjectPtr, clas
     if (instance is RefCounted) attachRefCountedRelease(instance, base, takeOwnReference = true)
 }
 
-/** Makes `T()` called from Kotlin build the same object `instantiate<T>()` does (see [KotlinClasses]). */
+/** Makes `T()` called from Kotlin build the same object `ClassDB.instantiate` does (see [KotlinClasses]). */
 @PublishedApi
 @OptIn(InternalBinding::class)
 internal fun registerKotlinConstructor(type: KClass<out GodotObject>, className: String) {
@@ -140,7 +140,7 @@ internal fun registerKotlinConstructor(type: KClass<out GodotObject>, className:
 }
 
 /**
- * For the binding's own Kotlin-side creation of a `@Godot` class (the script classes, `instantiate<T>()`): creates
+ * For the binding's own Kotlin-side creation of a class it registers itself (the script classes): creates
  * the object through [createInstanceFunc] and returns the canonical Kotlin instance, not a second wrapper around the
  * same pointer. For a `RefCounted`, the reference `classdb_construct_object3` handed to the creator is given back
  * right away, so the instance's own reference is the only one Kotlin holds (issue #213). Returns `null` if the

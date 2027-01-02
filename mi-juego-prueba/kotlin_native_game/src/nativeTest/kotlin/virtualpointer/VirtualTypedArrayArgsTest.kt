@@ -16,7 +16,6 @@ import io.github.kingg22.godot.api.core.refcounted.GLTFDocumentExtension
 import io.github.kingg22.godot.api.core.refcounted.GLTFObjectModelProperty
 import io.github.kingg22.godot.api.core.refcounted.GLTFState
 import io.github.kingg22.godot.api.core.refcounted.TextServerExtension
-import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,7 +74,7 @@ class RecordingGltfExtension : GLTFDocumentExtension() {
 class VirtualTypedArrayArgsTest {
     @Test
     fun theOverridesReceiveTheTypedArrayOfFonts() {
-        val server = instantiate<RecordingTextServer>()
+        val server = RecordingTextServer()
         val fonts = GodotArray<Rid>()
         fonts.add(Rid())
         fonts.add(Rid())
@@ -92,7 +91,7 @@ class VirtualTypedArrayArgsTest {
 
     @Test
     fun theOverrideReceivesThePartialPathsOfAGltfPointer() {
-        val extension = instantiate<RecordingGltfExtension>()
+        val extension = RecordingGltfExtension()
         GLTFDocument.registerGltfDocumentExtension(extension)
         try {
             // Every extension declines, so the engine returns no property.
@@ -108,7 +107,7 @@ class VirtualTypedArrayArgsTest {
     // The engine returns the object to Kotlin, so there are two owners: the override's and the caller's.
     @Test
     fun theEngineTakesItsOwnReferenceOnAnObjectReturnedByAnOverride() {
-        val extension = instantiate<RecordingGltfExtension>()
+        val extension = RecordingGltfExtension()
         val property = GLTFObjectModelProperty()
         NodePath("a").use { property.appendNodePath(it) }
         extension.answer = property

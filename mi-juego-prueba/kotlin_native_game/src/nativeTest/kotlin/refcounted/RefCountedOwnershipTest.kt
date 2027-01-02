@@ -6,7 +6,6 @@ import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.refcounted.Image
 import io.github.kingg22.godot.api.singleton.ClassDB
 import io.github.kingg22.godot.api.utils.GD
-import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.castTo
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.temporaryRefCounted
@@ -20,7 +19,7 @@ import kotlin.test.assertTrue
 /**
  * Issue #114 / #213: a wrapper around a `RefCounted` owns exactly one engine reference, however the object reached
  * Kotlin: a generated method returning a `Ref<T>`, a public constructor, a cast of a pointer somebody else owns, or
- * `instantiate<T>()` of a `@Godot` class. Ported from the former `TestOne` scene.
+ * `T()` of a `@Godot` class. Ported from the former `TestOne` scene.
  *
  * The reference is given back by a Cleaner once the wrapper is collected, through the engine's message queue at an
  * idle frame. A test is synchronous and no frame runs while it executes, so what is checked here is the count while
@@ -70,14 +69,14 @@ class RefCountedOwnershipTest {
     /** #213: a `@Godot` RefCounted made from Kotlin owns exactly one reference: its own, not the creation one. */
     @Test
     fun godotRefCountedMadeFromKotlinOwnsExactlyItsOwnReference() {
-        val kept = instantiate<DowncastResource>()
+        val kept = DowncastResource()
         assertEquals(1, kept.getReferenceCount(), "refcount=${kept.getReferenceCount()}")
     }
 
     /** #213: the instance Kotlin still holds survives the collections caused by the ones it dropped. */
     @Test
     fun godotRefCountedStillHeldSurvivesTheCollectionOfDroppedOnes() {
-        val kept = instantiate<DowncastResource>()
+        val kept = DowncastResource()
         createAndDropGodotRefCounted()
         settleCleaners()
         assertTrue(GD.isInstanceIdValid(kept.getInstanceId().toLong()), "the kept instance was freed")
@@ -87,7 +86,7 @@ class RefCountedOwnershipTest {
     /** In its own frame so none of the instances stays reachable from a local of the caller. */
     private fun createAndDropGodotRefCounted() {
         repeat(20) {
-            val _ = instantiate<DowncastResource>().getInstanceId()
+            val _ = DowncastResource().getInstanceId()
         }
     }
 }

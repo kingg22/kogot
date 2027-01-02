@@ -10,7 +10,6 @@ import io.github.kingg22.godot.api.builtin.from
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.refcounted.Mesh
 import io.github.kingg22.godot.api.singleton.Os
-import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,7 +39,7 @@ class VirtualReturnProbeMesh : Mesh() {
 class VirtualReturnTest {
     @Test
     fun virtualBuiltinReturnReachesTheEngineIntact() {
-        val probe = instantiate<VirtualReturnProbeMesh>()
+        val probe = VirtualReturnProbeMesh()
         val method = "surface_get_arrays".toStringName()
         Variant.from(0L).use { index ->
             probe.call(method, index).use { result ->
@@ -53,7 +52,7 @@ class VirtualReturnTest {
 
     @Test
     fun returningABuiltinFromAVirtualDoesNotLeak() {
-        val probe = instantiate<VirtualReturnProbeMesh>()
+        val probe = VirtualReturnProbeMesh()
         val method = "surface_get_arrays".toStringName()
         Variant.from(0L).use { index ->
             val os = Os.instance

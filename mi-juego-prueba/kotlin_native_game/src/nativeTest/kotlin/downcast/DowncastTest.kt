@@ -22,7 +22,6 @@ import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.signal.connect
 import io.github.kingg22.godot.api.signal.signal
 import io.github.kingg22.godot.api.singleton.Engine
-import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.castTo
 import io.github.kingg22.godot.castToOrNull
 import io.github.kingg22.godot.internal.binding.BindingProcAddressHolder
@@ -205,8 +204,8 @@ class DowncastTest {
     @Test
     fun godotClassExtendingAnotherGodotClassReadsBackAsEitherAndNotAsASibling_212() {
         DowncastCounters.base = 0
-        val derived = instantiate<DowncastDerived>()
-        val plain = instantiate<DowncastBase>()
+        val derived = DowncastDerived()
+        val plain = DowncastBase()
         assertEquals(2, DowncastCounters.base, "built ${DowncastCounters.base} instead of 2")
         Variant.from(derived).use { variant ->
             assertSame(derived, variant.getValue<DowncastBase>(), "Derived read as Base is another instance")
@@ -226,7 +225,7 @@ class DowncastTest {
     @Test
     fun godotClassInheritsVirtualsMethodsPropertiesAndSignalsOfItsGodotParent_212() {
         DowncastCounters.baseEnteredTree = 0
-        val derived = instantiate<DowncastDerived>()
+        val derived = DowncastDerived()
         host.addChild(node = derived)
         assertEquals(
             1,
@@ -252,7 +251,7 @@ class DowncastTest {
     @Test
     fun godotNodeInstancedFromPackedSceneIsTheUserClassBuiltOncePerInstance() {
         DowncastCounters.node = 0
-        val original = instantiate<DowncastNode>()
+        val original = DowncastNode()
         val scene = PackedScene()
         assertEquals(GodotError.OK, scene.pack(original), "pack failed")
         val before = DowncastCounters.node
@@ -269,8 +268,8 @@ class DowncastTest {
     @Test
     fun godotClassThroughAVariantIsBuiltOnceAndComesBackAsItself() {
         DowncastCounters.node = 0
-        val mine = instantiate<DowncastNode>()
-        assertEquals(1, DowncastCounters.node, "after instantiate: ${DowncastCounters.node}")
+        val mine = DowncastNode()
+        assertEquals(1, DowncastCounters.node, "after the constructor: ${DowncastCounters.node}")
         Variant.from(mine).use { variant ->
             val back = variant.getValue<DowncastNode>()
             assertSame(mine, back, "another instance came back")
@@ -284,7 +283,7 @@ class DowncastTest {
     fun godotClassThroughASignalACallableAndAnArrayBuildsNothingNew() {
         DowncastCounters.node = 0
         val parent = Node().also { host.addChild(node = it) }
-        val mine = instantiate<DowncastNode>()
+        val mine = DowncastNode()
         var viaSignal: Node? = null
         parent.childEnteredTree.connect { node -> viaSignal = node }.use { parent.addChild(node = mine) }
         assertSame(mine, viaSignal, "signal gave another instance")
@@ -307,7 +306,7 @@ class DowncastTest {
     @Test
     fun godotResourceThroughAVariantIsBuiltOnceAndKeepsItsCount() {
         DowncastCounters.resource = 0
-        val mine = instantiate<DowncastResource>()
+        val mine = DowncastResource()
         val baseline = mine.getReferenceCount()
         repeat(3) {
             Variant.from(mine).use { variant -> assertSame(mine, variant.getValue<Resource>(), "other") }
@@ -332,7 +331,7 @@ class DowncastTest {
             "Button" to Button(),
             "root" to tree.root,
             "runner" to host,
-            "Resource" to instantiate<DowncastProbeMesh>(),
+            "Resource" to DowncastProbeMesh(),
         )
         for ((label, obj) in samples) {
             val viaGetClass = obj.getClass()

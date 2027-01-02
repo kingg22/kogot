@@ -12,7 +12,6 @@ import io.github.kingg22.godot.api.core.SceneTree
 import io.github.kingg22.godot.api.core.node.Node2D
 import io.github.kingg22.godot.api.core.node.Timer
 import io.github.kingg22.godot.api.singleton.Engine
-import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -37,7 +36,7 @@ class ReentrantNode : Node() {
     override fun _enterTree() {
         if (depth == 0) return
         processPriority = depth
-        val next = instantiate<ReentrantNode>()
+        val next = ReentrantNode()
         next.depth = depth - 1
         addChild(node = next)
         childrenSeenByNext = getChildCount()
@@ -110,7 +109,7 @@ class PtrcallTest {
     @Test
     fun engineCallsNestedInsideEngineCallsKeepTheirOwnValues() {
         val levels = 32
-        val first = instantiate<ReentrantNode>()
+        val first = ReentrantNode()
         first.depth = levels
         tree.root.let { it.getChild(it.getChildCount() - 1) }.addChild(node = first)
 
@@ -125,7 +124,7 @@ class PtrcallTest {
 
     @Test
     fun anObjectConstructedInsideACallCanCallTheEngine() {
-        val original = instantiate<ConstructedDuringCall>()
+        val original = ConstructedDuringCall()
         val copy = original.duplicate() as ConstructedDuringCall
 
         assertEquals(1, copy.childrenAtConstruction)

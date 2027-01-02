@@ -21,7 +21,6 @@ import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.core.node.Node2D
 import io.github.kingg22.godot.api.core.refcounted.Resource
 import io.github.kingg22.godot.api.singleton.Os
-import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.ObjectBinding
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -142,7 +141,7 @@ class NativeLeakTest {
     /** #219 */
     @Test
     fun exportGetterDoesNotLeak() {
-        val user = instantiate<LeakTestBase>()
+        val user = LeakTestBase()
         "baseValue".toStringName().use { name ->
             assertNoGrowth("an @Export getter (#219)", TAG) { user[name].close() }
         }
@@ -152,7 +151,7 @@ class NativeLeakTest {
     /** #219 */
     @Test
     fun exportMethodReturnValueDoesNotLeak() {
-        val user = instantiate<LeakTestBase>()
+        val user = LeakTestBase()
         "baseGreeting".toStringName().use { name ->
             assertNoGrowth("an @ExportMethod return value (#219)", TAG) { user.call(name).close() }
         }
@@ -162,7 +161,7 @@ class NativeLeakTest {
     /** #219 */
     @Test
     fun exportSetterDoesNotLeak() {
-        val probe = instantiate<LeakTestProbe>()
+        val probe = LeakTestProbe()
         "level".toStringName().use { name ->
             Variant.from(5L).use { value ->
                 assertNoGrowth("an @Export setter (#219)", TAG) { probe[name] = value }
@@ -175,7 +174,7 @@ class NativeLeakTest {
     /** #219 */
     @Test
     fun exportMethodArgumentDoesNotLeak() {
-        val probe = instantiate<LeakTestProbe>()
+        val probe = LeakTestProbe()
         "echo".toStringName().use { name ->
             Variant.from(7L).use { value ->
                 assertNoGrowth("an @ExportMethod argument (#219)", TAG) { probe.call(name, value).close() }

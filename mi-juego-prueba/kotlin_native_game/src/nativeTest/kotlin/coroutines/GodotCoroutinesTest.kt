@@ -15,7 +15,6 @@ import io.github.kingg22.godot.api.annotations.RegisterSignal
 import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.signal.emit
 import io.github.kingg22.godot.api.signal.signal
-import io.github.kingg22.godot.binding.instantiate
 import io.github.kingg22.godot.internal.binding.InternalBinding
 import io.github.kingg22.godot.internal.binding.MainThread
 import io.github.kingg22.godot.internal.binding.ObjectBinding
@@ -184,7 +183,7 @@ class GodotCoroutinesTest {
 
     @Test
     fun awaitingASignalWithAnArgumentReturnsTheEmittedValue() {
-        val probe = instantiate<CoroutineProbe>()
+        val probe = CoroutineProbe()
         var received = 0L
         val waiting = GodotScope.launch(start = CoroutineStart.UNDISPATCHED) { received = probe.progress.await() }
         assertTrue(probe.progress.hasConnections, "a pending await holds no connection")
@@ -197,7 +196,7 @@ class GodotCoroutinesTest {
 
     @Test
     fun awaitingASignalWithoutArgumentsResumesWhenItIsEmitted() {
-        val probe = instantiate<CoroutineProbe>()
+        val probe = CoroutineProbe()
         var resumed = false
         val waiting = GodotScope.launch(start = CoroutineStart.UNDISPATCHED) {
             probe.finished.await()
@@ -212,7 +211,7 @@ class GodotCoroutinesTest {
 
     @Test
     fun cancellingACoroutineSuspendedOnASignalDisconnectsIt() {
-        val probe = instantiate<CoroutineProbe>()
+        val probe = CoroutineProbe()
         val waiting = GodotScope.launch(start = CoroutineStart.UNDISPATCHED) { probe.finished.await() }
         assertTrue(probe.finished.hasConnections, "a pending await holds no connection")
         waiting.cancel()

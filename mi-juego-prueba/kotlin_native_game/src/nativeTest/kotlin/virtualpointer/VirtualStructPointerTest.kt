@@ -21,7 +21,6 @@ import io.github.kingg22.godot.api.native.PhysicsServer3DExtensionRayResult
 import io.github.kingg22.godot.api.native.PhysicsServer3DExtensionShapeResult
 import io.github.kingg22.godot.api.native.get
 import io.github.kingg22.godot.api.native.pointed
-import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,7 +86,7 @@ class FixedSpaceState : PhysicsDirectSpaceState3DExtension() {
 class VirtualStructPointerTest {
     @Test
     fun theOverrideWritesTheAudioFramesOfTheEngine() {
-        val playback = instantiate<RampPlayback>()
+        val playback = RampPlayback()
 
         playback.mixAudio(1f, 4).use { frames ->
             assertEquals(4, frames.size())
@@ -98,7 +97,7 @@ class VirtualStructPointerTest {
 
     @Test
     fun theOverrideFillsTheResultOfARayQuery() {
-        val space = instantiate<FixedSpaceState>()
+        val space = FixedSpaceState()
         val body = Node3D().also { space.collider = it }
         val query = checkNotNull(PhysicsRayQueryParameters3D.create(Vector3(), Vector3(0.0, -1.0, 0.0)))
 
@@ -115,7 +114,7 @@ class VirtualStructPointerTest {
 
     @Test
     fun theOverrideFillsAnArrayOfResults() {
-        val space = instantiate<FixedSpaceState>()
+        val space = FixedSpaceState()
         val query = PhysicsShapeQueryParameters3D()
 
         space.intersectShape(query, 3).use { results ->

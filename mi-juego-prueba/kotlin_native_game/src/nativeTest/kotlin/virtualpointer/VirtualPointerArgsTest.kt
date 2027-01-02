@@ -14,7 +14,6 @@ import io.github.kingg22.godot.api.get
 import io.github.kingg22.godot.api.set
 import io.github.kingg22.godot.api.toNativePointer
 import io.github.kingg22.godot.api.value
-import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.allocArray
@@ -75,7 +74,7 @@ class VirtualPointerArgsTest {
 
     @Test
     fun theEngineWritesAndReadsThroughThePointersOfAStream() {
-        val stream = instantiate<EchoStream>()
+        val stream = EchoStream()
         bytes(7, 200, 9).use { assertEquals(GodotError.OK, stream.putData(it)) }
 
         assertEquals(listOf<UByte>(7u, 200u, 9u), stream.stored.toList())
@@ -86,7 +85,7 @@ class VirtualPointerArgsTest {
 
     @Test
     fun aPacketPeerReceivesAndReturnsPackets() {
-        val peer = instantiate<OnePacketPeer>()
+        val peer = OnePacketPeer()
         bytes(4, 5).use { assertEquals(GodotError.OK, peer.putPacket(it)) }
 
         assertEquals(listOf<UByte>(4u, 5u), peer.stored.toList())

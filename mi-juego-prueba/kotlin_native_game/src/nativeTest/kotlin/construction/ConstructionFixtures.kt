@@ -5,7 +5,6 @@ import io.github.kingg22.godot.api.core.Node
 import io.github.kingg22.godot.api.core.node.Label
 import io.github.kingg22.godot.api.core.refcounted.Image
 import io.github.kingg22.godot.api.core.refcounted.Resource
-import io.github.kingg22.godot.binding.instantiate
 
 @Godot
 open class ConstructionChild : Node() {
@@ -23,7 +22,7 @@ class ConstructionResource : Resource()
 class ConstructionParent : Node() {
     val idBefore = getInstanceId()
     val engineObject = Image()
-    val userObject = instantiate<ConstructionChild>()
+    val userObject = ConstructionChild()
     val idAfter = getInstanceId()
 }
 

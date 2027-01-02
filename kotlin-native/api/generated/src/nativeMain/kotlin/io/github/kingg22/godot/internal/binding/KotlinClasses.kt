@@ -5,7 +5,7 @@ import kotlin.reflect.KClass
 
 /**
  * The registered `@Godot` classes, so that calling their constructor from Kotlin (`Player()`) builds the same object
- * `instantiate<Player>()` does (issue #269). The engine class constructor creates the native base object and hands the
+ * `ClassDB.instantiate` does (issue #269). The engine class constructor creates the native base object and hands the
  * instance to the class's `attach`, provided by the binding when it registers the class.
  *
  * `attach` runs inside the superclass constructor: the subclass initializers have not run yet. Godot already treats the

@@ -12,7 +12,6 @@ import io.github.kingg22.godot.api.core.node.Window
 import io.github.kingg22.godot.api.core.refcounted.Texture2D
 import io.github.kingg22.godot.api.singleton.Engine
 import io.github.kingg22.godot.api.singleton.ResourceLoader
-import io.github.kingg22.godot.binding.instantiate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
 import platform.posix.getenv
@@ -50,8 +49,7 @@ private val benchMode = getenv("KOGOT_BENCH")?.toKString() == "1"
 
             for (i in 0..<SPRITE_COUNT) {
                 try {
-                    // Prefer the top-level factory function, this is a fallback way!!
-                    val sprite: Sprite = instantiate()
+                    val sprite = Sprite()
                     sprite.halfSize = halfSize
                     sprite.windowSize = windowSize
                     sprite.pos = windowSize / 2.0
