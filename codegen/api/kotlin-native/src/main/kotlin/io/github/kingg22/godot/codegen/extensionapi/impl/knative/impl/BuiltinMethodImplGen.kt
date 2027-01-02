@@ -328,6 +328,20 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
             addStatement("val rhsPtr: %T", COPAQUE_POINTER)
             addStatement("")
 
+            // The operands converted here are closed after the call, never the caller's `other`. A value type needs no
+            // close(): its Cleaner frees it.
+            fun isCloseable(godotType: String) = ctx.findBuiltinClass(godotType)?.hasDestructor == true
+            val createsTemporaries = concreteOps.any { op ->
+                val rightType = op.rightType!!
+                rightType == "String" || (hasVariant && isCloseable(rightType))
+            }
+            if (createsTemporaries) {
+                addStatement(
+                    "var temporary: %T = null",
+                    ClassName("kotlin", "AutoCloseable").copy(nullable = true),
+                )
+            }
+
             // ── when(other) ──────────────────────────────────────────────────────
             beginControlFlow("when (other)")
 
@@ -355,7 +369,10 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
                 if (rightType == "String") {
                     beginControlFlow("is %T ->", STRING)
                         .addStatement("ftptr = %N", fptrName)
-                        .addStatement("rhsPtr = %T(other).rawPtr", ctx.classNameForOrDefault("String"))
+                        .addStatement(
+                            "rhsPtr = %T(other).also·{ temporary = it }.rawPtr",
+                            ctx.classNameForOrDefault("String"),
+                        )
                     endControlFlow()
                 }
             }
@@ -372,13 +389,12 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
                     val variantType = rightType.toScreamingSnakeCase()
                     val fptrName = operatorFptrName(op)
 
+                    val conversion =
+                        rightType.renameAllUpperCaseToCamelCase().takeUnless { it == "String" } ?: "GodotString"
                     beginControlFlow("%T.Type.%L ->", variantTypeName, variantType)
-                        // FIXME here can lead memory leaks
-                        .addStatement(
-                            "val tmp = other.to%L()",
-                            rightType.renameAllUpperCaseToCamelCase().takeUnless { it == "String" } ?: "GodotString",
-                        )
-                        .addStatement("ftptr = %N", fptrName)
+                        .addStatement("val tmp = other.to%L()", conversion)
+                    if (isCloseable(rightType)) addStatement("temporary = tmp")
+                    addStatement("ftptr = %N", fptrName)
                         .addStatement("rhsPtr = tmp.rawPtr")
                     endControlFlow()
                 }
@@ -405,11 +421,13 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
             add("\n")
 
             // ── invoke ───────────────────────────────────────────────────────────
+            if (createsTemporaries) beginControlFlow("temporary.use")
             beginControlFlow("%M", memScoped)
                 .addStatement("val retPtr = %M()", implPackageRegistry.memberNameForOrDefault("allocGdBool"))
                 .addStatement("ftptr.%M(rawPtr, rhsPtr, retPtr)", cinteropInvoke)
                 .addStatement("return retPtr.%M()", implPackageRegistry.memberNameForOrDefault("readGdBool"))
             endControlFlow()
+            if (createsTemporaries) endControlFlow()
         }
 
     /**

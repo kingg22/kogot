@@ -758,8 +758,15 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
                     "val rh = %M(other) ?: return false",
                     implPackageRegistry.memberNameForOrDefault("anyToVariantOrNull"),
                 )
-                .addStatement("val result = this.evaluate(rh, %T.EQUAL) ?: return false", variantOperatorClass)
-                .addStatement("return result.toBoolOrNull() ?: false")
+                // The Variant converted from `other` and the result are closed here, never the caller's `other`.
+                .beginControlFlow("try")
+                .addStatement(
+                    "return this.evaluate(rh, %T.EQUAL)?.use·{ it.toBoolOrNull() } ?: false",
+                    variantOperatorClass,
+                )
+                .nextControlFlow("finally")
+                .addStatement("if (rh !== other) rh.close()")
+                .endControlFlow()
                 .build(),
         )
 
