@@ -10,6 +10,9 @@ import kotlin.reflect.KClass
  *
  * `attach` runs inside the superclass constructor: the subclass initializers have not run yet. Godot already treats the
  * object as the registered class from there on, and nothing destroys it if one of them throws.
+ *
+ * One difference with an object the engine creates: `NOTIFICATION_POSTINITIALIZE` reaches the engine half only, not
+ * the class's `_notification`. Set up state in `init`, which runs on both paths.
  */
 @InternalBinding
 public object KotlinClasses {

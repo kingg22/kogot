@@ -3,8 +3,10 @@
 package io.github.kingg22.godot.test.construction
 
 import io.github.kingg22.godot.api.ExperimentalGodotKotlin
+import io.github.kingg22.godot.api.builtin.toGodotString
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.Node
+import io.github.kingg22.godot.api.core.node.Label
 import io.github.kingg22.godot.api.core.refcounted.Script
 import io.github.kingg22.godot.api.utils.GD
 import io.github.kingg22.godot.binding.instantiate
@@ -71,6 +73,21 @@ class ConstructionTest {
             assertSame(child, holder.getChild(0))
         } finally {
             holder.queueFree()
+        }
+    }
+
+    /** The engine half of a Kotlin-constructed `@Godot` object is post-initialized like any engine object. */
+    @Test
+    fun godotClassConstructorPostInitializesTheEngineObject() {
+        val engineLabel = Label()
+        val userLabel = ConstructionLabel()
+        try {
+            "kogot".toGodotString().use { engineLabel.text = it }
+            "kogot".toGodotString().use { userLabel.text = it }
+            assertEquals(engineLabel.getMinimumSize(), userLabel.getMinimumSize())
+        } finally {
+            engineLabel.queueFree()
+            userLabel.queueFree()
         }
     }
 

@@ -129,6 +129,10 @@ private fun bindInstance(instance: GodotObject, base: GDExtensionObjectPtr, clas
 internal fun registerKotlinConstructor(type: KClass<out GodotObject>, className: String) {
     KotlinClasses.register(type, className) { instance ->
         val base = instance.rawPtr
+        // `classdb_construct_object3` leaves this to its caller, and engine classes rely on it: a `Control` builds its
+        // theme cache here. Sent while the object is still a plain engine one, so `_notification` of a class whose
+        // initializers have not run yet is never called.
+        instance.notification(GodotObject.NOTIFICATION_POSTINITIALIZE.toInt())
         bindInstance(instance, base, className)
         // Kotlin is the creator, as in createInstanceFromKotlin.
         if (instance is RefCounted) releaseCreationReference(base)
