@@ -3,6 +3,7 @@
 package io.github.kingg22.godot.test.builtin
 
 import io.github.kingg22.godot.api.builtin.Variant
+import io.github.kingg22.godot.api.builtin.Vector2
 import io.github.kingg22.godot.api.builtin.Vector2i
 import io.github.kingg22.godot.api.builtin.toStringName
 import io.github.kingg22.godot.api.core.node.SubViewport
@@ -51,9 +52,9 @@ class Vector2iParityTest {
     private fun close(expected: Double, actual: Double): Boolean = when {
         expected.isNaN() -> actual.isNaN()
 
-        expected == actual -> true
+        // an infinity only matches itself: any tolerance around it would also be infinite
+        expected.isInfinite() || actual.isInfinite() -> expected == actual
 
-        // infinities
         else -> abs(expected - actual) <= 2e-6 * max(1.0, abs(expected))
     }
 
@@ -144,6 +145,29 @@ class Vector2iParityTest {
                 operator(Variant.Operator.MULTIPLY, a, Variant(f), a * f) { it.toVector2() }
                 operator(Variant.Operator.DIVIDE, a, Variant(f), a / f) { it.toVector2() }
             }
+        }
+        verify()
+    }
+
+    @Test
+    fun theLengthOfAnExtremeVectorMatchesTheEngine() {
+        // The squares overflow `int64_t` in the engine too, so both report NaN.
+        // The sum of squares of `(MIN_VALUE, MIN_VALUE)` overflows `Long`, yet its length is finite.
+        for (a in extremes + Vector2i(Int.MIN_VALUE, Int.MIN_VALUE)) {
+            integer("length_squared", a, a.lengthSquared())
+            scalar("length", a, a.length())
+        }
+        verify()
+    }
+
+    @Test
+    fun convertingFromAVector2TruncatesAsTheEngineDoes() {
+        for (x in listOf(-2.7f, -1.5f, -0.5f, 0.0f, 0.5f, 1.5f, 2.7f)) {
+            val source = Vector2(x, -x)
+            // A `Vector2` argument makes the engine convert it; the minimum with the largest vector is the result.
+            val largest = Vector2i(Int.MAX_VALUE, Int.MAX_VALUE)
+            val expected = engine(largest, "min", arrayOf(Variant(source))) { it.toVector2i() }
+            report(expected == Vector2i(source)) { "Vector2i($source): engine $expected, Kotlin ${Vector2i(source)}" }
         }
         verify()
     }

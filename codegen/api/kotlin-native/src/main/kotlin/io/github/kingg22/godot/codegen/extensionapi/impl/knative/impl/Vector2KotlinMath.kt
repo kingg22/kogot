@@ -317,7 +317,7 @@ internal object Vector2KotlinMath {
             pack = kotlinCode("return (x.toRawBits().toLong() shl 32) or (y.toRawBits().toLong() and 0xFFFFFFFFL)"),
             convertsFrom = "Vector2i",
         ),
-        methods = methods,
+        methods = { methods },
         operators = { operators },
         helpers = helpers,
         // With doubles it does not fit a `Long`: it stays a pointer backed class with a codec.

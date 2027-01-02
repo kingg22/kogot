@@ -146,9 +146,9 @@ class ValueClassGenerator(
 
     private fun key(operator: BuiltinClass.Operator) = "${operator.name} ${operator.rightType.orEmpty()}"
 
-    context(_: Context)
+    context(context: Context)
     private fun method(method: BuiltinClass.BuiltinMethod, definition: ValueClassDefinition): FunSpec {
-        val kotlin = definition.methods[method.name]
+        val kotlin = definition.methods(context.isDoublePrecision)[method.name]
             ?: error("No Kotlin body for ${definition.godotName}.${method.name}")
         return methodGen.buildMethod(method, definition.godotName, codeBody = kotlin)
     }

@@ -11,7 +11,8 @@ import com.squareup.kotlinpoet.FunSpec
  * @property godotName name in `extension_api.json`.
  * @property kotlinName name of the generated class.
  * @property storage how the value is kept in `bits` and moved to and from the engine.
- * @property methods Godot method name to its body. A method without one fails the generation.
+ * @property methods Godot method name to its body, given whether the build is double precision. A method without
+ * one fails the generation.
  * @property operators `operator right_type` to its body, given whether the build is double precision. An operator
  * without one goes to the engine. `< <type>` is the body of `compareTo`.
  * @property helpers private functions of the companion object that the bodies call.
@@ -20,7 +21,7 @@ import com.squareup.kotlinpoet.FunSpec
 internal class ValueClassDefinition(
     val godotName: String,
     val storage: ValueStorage,
-    val methods: Map<String, CodeBlock>,
+    val methods: (isDoublePrecision: Boolean) -> Map<String, CodeBlock>,
     val operators: (isDoublePrecision: Boolean) -> Map<String, CodeBlock>,
     val kotlinName: String = godotName,
     val helpers: List<FunSpec> = emptyList(),
@@ -35,10 +36,12 @@ internal class ValueClassDefinition(
                 godotName = "RID",
                 kotlinName = "Rid",
                 storage = SingleId,
-                methods = mapOf(
-                    "is_valid" to kotlinCode("return bits != 0L"),
-                    "get_id" to kotlinCode("return bits"),
-                ),
+                methods = { _ ->
+                    mapOf(
+                        "is_valid" to kotlinCode("return bits != 0L"),
+                        "get_id" to kotlinCode("return bits"),
+                    )
+                },
                 operators = { _ ->
                     mapOf(
                         "not " to kotlinCode("return bits == 0L"),

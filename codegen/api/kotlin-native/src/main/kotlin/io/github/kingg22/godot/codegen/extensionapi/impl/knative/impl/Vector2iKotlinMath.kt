@@ -35,13 +35,17 @@ internal object Vector2iKotlinMath {
         ),
     )
 
-    private val methods: Map<String, CodeBlock> = mapOf(
-        "aspect" to kotlinCode("return (x.toFloat() / y.toFloat()).toDouble()"),
+    private val integerMethods: Map<String, CodeBlock> = mapOf(
         "max_axis_index" to kotlinCode("return if (x < y) 1L else 0L"),
         "min_axis_index" to kotlinCode("return if (x < y) 0L else 1L"),
         "distance_to" to kotlinCode("return Vector2i(to.x - x, to.y - y).length()"),
         "distance_squared_to" to kotlinCode("return Vector2i(to.x - x, to.y - y).lengthSquared()"),
-        "length" to kotlinCode("return %sqrt:M(lengthSquared().toDouble())"),
+        "length" to kotlinCode(
+            """
+            // The sum of two squares is at most 2^63: it only overflows the sign bit, and the engine reads it as positive.
+            return %sqrt:M(lengthSquared().toULong().toDouble())
+        """,
+        ),
         "length_squared" to kotlinCode("return x.toLong() * x.toLong() + y.toLong() * y.toLong()"),
         "sign" to kotlinCode("return Vector2i(signOf(x), signOf(y))"),
         "abs" to kotlinCode("return Vector2i(absOf(x), absOf(y))"),
@@ -70,6 +74,16 @@ internal object Vector2iKotlinMath {
         """,
         ),
     )
+
+    /** `aspect` divides in the engine's `real_t`, which is `Double` in a double precision build. */
+    private fun methods(isDoublePrecision: Boolean): Map<String, CodeBlock> {
+        val aspect = if (isDoublePrecision) {
+            kotlinCode("return x.toDouble() / y.toDouble()")
+        } else {
+            kotlinCode("return (x.toFloat() / y.toFloat()).toDouble()")
+        }
+        return integerMethods + ("aspect" to aspect)
+    }
 
     private val integerOperators: Map<String, CodeBlock> = mapOf(
         "unary- " to kotlinCode("return Vector2i(-x, -y)"),
@@ -111,7 +125,7 @@ internal object Vector2iKotlinMath {
             pack = kotlinCode("return (x.toLong() shl 32) or (y.toLong() and 0xFFFFFFFFL)"),
             convertsFrom = "Vector2",
         ),
-        methods = methods,
+        methods = ::methods,
         operators = ::operators,
         helpers = helpers,
     )
