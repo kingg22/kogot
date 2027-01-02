@@ -564,6 +564,7 @@ class NativeBuiltinClassGenerator(
                                 .addModifiers(KModifier.OVERRIDE)
                                 .returns(INT)
                                 .apply {
+                                    if (resolvedClass.hasDestructor) addStatement("if (isClosed) return 0")
                                     if (genericConfig?.kotlinCollectionEquality == true) {
                                         // The List/Map contract: equal to a Kotlin collection with the same content,
                                         // so the hash is the inherited one, not the engine's `hash()`.
@@ -585,6 +586,12 @@ class NativeBuiltinClassGenerator(
                                 .builder("toString")
                                 .addModifiers(KModifier.OVERRIDE)
                                 .returns(STRING)
+                                .apply {
+                                    if (resolvedClass.hasDestructor) {
+                                        val name = resolvedClass.name.renameGodotClass(getTypedClass = true)
+                                        addStatement("if (isClosed) return %S", "$name(closed)")
+                                    }
+                                }
                                 .addCode(body.buildToStringBody())
                                 .addKdoc(
                                     "Returns the Godot string representation via [%T.stringify]",

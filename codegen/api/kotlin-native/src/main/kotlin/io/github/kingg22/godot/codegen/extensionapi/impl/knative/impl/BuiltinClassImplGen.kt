@@ -7,6 +7,7 @@ import io.github.kingg22.godot.codegen.extensionapi.Context
 import io.github.kingg22.godot.codegen.extensionapi.TypeResolver
 import io.github.kingg22.godot.codegen.impl.buildLazyBlock
 import io.github.kingg22.godot.codegen.impl.ofStatement
+import io.github.kingg22.godot.codegen.impl.renameGodotClass
 import io.github.kingg22.godot.codegen.impl.safeIdentifier
 import io.github.kingg22.godot.codegen.models.extensionapi.BuiltinClass
 import io.github.kingg22.godot.codegen.models.extensionapi.MethodArg
@@ -144,8 +145,11 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
             codecParameters.forEach { classBuilder.addSuperclassConstructorParameter("%N", it) }
         }
 
+        // `close()` drops the storage, so only a builtin it can free needs it nullable.
+        val storageType = C_POINTER.parameterizedBy(BYTE_VAR).copy(nullable = builtinClass.hasDestructor)
         val storageProperty = PropertySpec
-            .builder("storage", C_POINTER.parameterizedBy(BYTE_VAR), KModifier.PRIVATE)
+            .builder("storage", storageType, KModifier.PRIVATE)
+            .mutable(builtinClass.hasDestructor)
             .initializer(
                 CodeBlock
                     .builder()
@@ -175,8 +179,7 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
         if (builtinClass.hasDestructor) {
             classBuilder.addProperty(
                 PropertySpec
-                    .builder("closed", BOOLEAN, KModifier.PRIVATE)
-                    .mutable(true)
+                    .builder("borrowed", BOOLEAN, KModifier.PRIVATE)
                     // If this object was constructed by opaque pointer, don't allow closing this object
                     .initializer("rawPtr != null")
                     .build(),
@@ -207,15 +210,36 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
             )
         }
 
+        val rawPtrGetter = FunSpec.getterBuilder()
+        if (builtinClass.hasDestructor) {
+            rawPtrGetter.addStatement(
+                "return %N ?: error(%S)",
+                storageProperty,
+                "${builtinClass.name.renameGodotClass(getTypedClass = true)} used after close()",
+            )
+        } else {
+            rawPtrGetter.addStatement("return %N", storageProperty)
+        }
+
         classBuilder
             .addSuperinterface(ctx.classNameForOrDefault("GodotNative"))
             .addProperty(
                 PropertySpec
                     .builder("rawPtr", COPAQUE_POINTER, KModifier.OVERRIDE)
                     .addAnnotation(INTERNAL_BINDING)
-                    .getter(FunSpec.getterBuilder().addStatement("return %N", storageProperty).build())
+                    .getter(rawPtrGetter.build())
                     .build(),
             )
+
+        if (builtinClass.hasDestructor) {
+            classBuilder.addProperty(
+                PropertySpec
+                    .builder("isClosed", BOOLEAN, KModifier.OVERRIDE)
+                    .addAnnotation(INTERNAL_BINDING)
+                    .getter(FunSpec.getterBuilder().addStatement("return %N == null", storageProperty).build())
+                    .build(),
+            )
+        }
 
         return classBuilder
     }
@@ -258,10 +282,11 @@ class BuiltinClassImplGen(private val typeResolver: TypeResolver, private val me
             .addCode(
                 CodeBlock
                     .builder()
-                    .beginControlFlow("if (!closed)")
-                    .addStatement("destructorFptr.%M(rawPtr)", cinteropInvoke)
-                    .addStatement("%T.free(%N.rawValue)", cinteropNativeHeap, "storage")
-                    .addStatement("closed = true")
+                    .addStatement("val owned = %N ?: return", "storage")
+                    .beginControlFlow("if (!borrowed)")
+                    .addStatement("destructorFptr.%M(owned)", cinteropInvoke)
+                    .addStatement("%T.free(owned.rawValue)", cinteropNativeHeap)
+                    .addStatement("%N = null", "storage")
                     .endControlFlow()
                     .build(),
             )

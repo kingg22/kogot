@@ -58,9 +58,10 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
         val variantAlign = resolveVariantAlign()
         val variantBinding = implPackageRegistry.classNameForOrDefault("VariantBinding")
 
-        // private val storage: CPointer<ByteVar>
+        // private var storage: CPointer<ByteVar>?, null once closed
         val storageProp = PropertySpec
-            .builder("storage", C_POINTER.parameterizedBy(BYTE_VAR), KModifier.PRIVATE)
+            .builder("storage", C_POINTER.parameterizedBy(BYTE_VAR).copy(nullable = true), KModifier.PRIVATE)
+            .mutable(true)
             .initializer(
                 CodeBlock
                     .builder()
@@ -73,14 +74,6 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
             .build()
         classBuilder.addProperty(storageProp)
 
-        // private var closed: Boolean = false
-        val closedProp = PropertySpec
-            .builder("closed", BOOLEAN, KModifier.PRIVATE)
-            .mutable(true)
-            .initializer("false")
-            .build()
-        classBuilder.addProperty(closedProp)
-
         // GodotNative + AutoCloseable
         classBuilder
             .addSuperinterface(ctx.classNameForOrDefault("GodotNative"))
@@ -91,7 +84,19 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
             PropertySpec
                 .builder("rawPtr", COPAQUE_POINTER, KModifier.OVERRIDE)
                 .addAnnotation(INTERNAL_BINDING)
-                .getter(FunSpec.getterBuilder().addStatement("return %N", storageProp).build())
+                .getter(
+                    FunSpec.getterBuilder()
+                        .addStatement("return %N ?: error(%S)", storageProp, "Variant used after close()")
+                        .build(),
+                )
+                .build(),
+        )
+
+        classBuilder.addProperty(
+            PropertySpec
+                .builder("isClosed", BOOLEAN, KModifier.OVERRIDE)
+                .addAnnotation(INTERNAL_BINDING)
+                .getter(FunSpec.getterBuilder().addStatement("return %N == null", storageProp).build())
                 .build(),
         )
 
@@ -103,11 +108,10 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
                 .addCode(
                     CodeBlock
                         .builder()
-                        .beginControlFlow("if (!%N)", closedProp)
-                        .addStatement("%T.destroyRaw(rawPtr)", variantBinding)
-                        .addStatement("%T.free(%N.rawValue)", cinteropNativeHeap, "storage")
-                        .addStatement("%N = true", closedProp)
-                        .endControlFlow()
+                        .addStatement("val owned = %N ?: return", storageProp)
+                        .addStatement("%T.destroyRaw(owned)", variantBinding)
+                        .addStatement("%T.free(owned.rawValue)", cinteropNativeHeap)
+                        .addStatement("%N = null", storageProp)
                         .build(),
                 )
                 .build(),
@@ -712,6 +716,7 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
                 .addModifiers(KModifier.OVERRIDE)
                 .returns(STRING)
                 // stringify() hands back a GodotString this call owns (#211).
+                .addStatement("if (isClosed) return %S", "Variant(closed)")
                 .addCode("return this.stringify().use·{ it.toKString() }")
                 .build(),
         )
@@ -731,6 +736,7 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
                 .builder("hashCode")
                 .addModifiers(KModifier.OVERRIDE)
                 .returns(INT)
+                .addStatement("if (isClosed) return 0")
                 .addCode("return this.hash().toInt()")
                 .build(),
         )
@@ -744,6 +750,10 @@ class VariantImplGen(private val typeResolver: TypeResolver) {
                 .addStatement("// Fast paths")
                 .addStatement("if (other === this) return true")
                 .addStatement("if (other == null) return false")
+                .addStatement(
+                    "if (isClosed || (other is %T && other.isClosed)) return false",
+                    context.classNameForOrDefault("GodotNative"),
+                )
                 .addStatement(
                     "val rh = %M(other) ?: return false",
                     implPackageRegistry.memberNameForOrDefault("anyToVariantOrNull"),

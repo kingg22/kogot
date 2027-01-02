@@ -15,4 +15,12 @@ public interface GodotNative {
     @InternalBinding
     @UsedFromCodegenGeneratedCode
     public val rawPtr: COpaquePointer
+
+    /**
+     * Whether `close()` already freed the native memory behind this object, so [rawPtr] throws. Lets `equals`,
+     * `hashCode` and `toString` answer for a closed object instead of throwing.
+     */
+    @InternalBinding
+    @UsedFromCodegenGeneratedCode
+    public val isClosed: Boolean get() = false
 }

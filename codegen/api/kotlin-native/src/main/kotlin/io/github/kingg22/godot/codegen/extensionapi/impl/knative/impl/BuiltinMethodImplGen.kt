@@ -316,6 +316,11 @@ class BuiltinMethodImplGen(private val typeResolver: TypeResolver) {
             addStatement("// Fast paths")
             addStatement("if (this === other) return true")
             addStatement("if (other == null) return false")
+            // A closed object equals only itself: comparing its freed content would throw.
+            addStatement(
+                "if (isClosed || (other is %T && other.isClosed)) return false",
+                ctx.classNameForOrDefault("GodotNative"),
+            )
             add("\n")
 
             // ── vars ─────────────────────────────────────────────────────────────
